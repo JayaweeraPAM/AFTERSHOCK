@@ -40,7 +40,7 @@ root.innerHTML = `
     <button class="tbtn ibtn on" id="tilt" aria-label="Tilt steering" title="Tilt">${ICO.tilt}<span class="tl">TILT</span></button>
     <button class="tbtn ibtn" id="full" aria-label="Fullscreen" title="Fullscreen">${ICO.full}</button>
     <button class="tbtn ibtn" id="gear" aria-label="Controller settings" title="Settings">${ICO.gear}</button>
-    <button class="tbtn ibtn exit-app" id="exitApp" aria-label="Hold to exit" title="Hold to exit">${ICO.power}<i class="hold"></i></button>
+    <button class="tbtn ibtn exit-app" id="exitApp" aria-label="Exit" title="Exit">${ICO.power}</button>
   </div>
   <button class="menu-start hidden" id="menuStart" type="button"></button>
   <div id="car">
@@ -108,6 +108,12 @@ root.innerHTML = `
     <div class="btn hb hboost mv" data-toggle="ShiftLeft">${ICO.boost}<span class="lbl" data-l="boost">BOOST</span><i class="cd"></i><b class="cdn"></b></div>
     <div class="btn hb hfly mv" data-press="KeyX">${ICO.fly}<span class="lbl" data-l="fly">FLY</span><i class="cd"></i><b class="cdn"></b></div>
     <div class="btn hb hgrab util" data-press="KeyE">${ICO.hand}<span class="lbl" data-l="grab">GRAB</span><i class="cd"></i><b class="cdn"></b></div>
+  </div>
+  <div class="overlay hidden" id="exitOv">
+    <h1>EXIT?</h1>
+    <p id="exitMsg">Close the Aftershock controller app?</p>
+    <button id="exitYes">EXIT</button>
+    <button id="exitNo">CANCEL</button>
   </div>
   <div class="overlay hidden" id="padOv">
     <h1>CONTROLLER</h1>
@@ -716,24 +722,20 @@ for (const el of heroBtns()) {
   el.addEventListener('pointercancel', end);
 }
 
-// EXIT (Android app): long-press 600 ms
+// EXIT (Android app): tap -> "Exit?" confirmation (long-press is unreliable: Android's context menu cancels it)
 {
   const b = $('#exitApp');
-  let t = null;
-  const stop = () => {
-    clearTimeout(t);
-    b.classList.remove('holding');
-  };
-  b.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    b.classList.add('holding');
-    t = setTimeout(() => {
-      stop();
-      navigator.vibrate?.(30);
-      window.AftershockApp?.exit?.();
-    }, 600);
+  const ov = $('#exitOv');
+  b.addEventListener('click', () => ov.classList.remove('hidden'));
+  $('#exitNo').addEventListener('click', () => ov.classList.add('hidden'));
+  $('#exitYes').addEventListener('click', () => {
+    if (window.AftershockApp?.exit) window.AftershockApp.exit();
+    else {
+      // an older app version without the exit hook: tell the user how to close it
+      $('#exitMsg').textContent = 'Please update the Aftershock Controller app, or swipe it away from your recent apps.';
+      try { window.close(); } catch { /* ignore */ }
+    }
   });
-  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, stop);
 }
 
 // gun elevation slider: relative drag (fine control); the thumb shows the elevation band.

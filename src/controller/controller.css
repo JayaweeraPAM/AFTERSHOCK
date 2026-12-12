@@ -178,8 +178,6 @@ html, body { background: var(--bg); -webkit-touch-callout: none; overscroll-beha
 .tbtn.ibtn.on { background: rgba(79, 209, 255, 0.18); border-color: var(--cyan); color: var(--cyan); }
 .exit-app { display: none !important; margin-left: 14px; color: #ff7a5c; border-color: rgba(255, 122, 92, 0.5); overflow: hidden; }
 .in-app .exit-app { display: grid !important; }
-.exit-app .hold { position: absolute; left: 0; bottom: 0; height: 100%; width: 0; background: rgba(255, 122, 92, 0.4); pointer-events: none; }
-.exit-app.holding .hold { width: 100%; transition: width 600ms linear; }
 
 /* ---- hero layout: thumb zones ---- */
 #hero { --s1: calc(clamp(72px, 26vh, 96px) * var(--bs)); --s2: calc(clamp(54px, 20vh, 72px) * var(--bs)); --s3: calc(clamp(48px, 17.5vh, 64px) * var(--bs));
@@ -253,3 +251,4 @@ body.editing #hero .btn.hb::after { content: '\2725'; position: absolute; top: 2
   background: linear-gradient(180deg, #ffd26a, #f0b93a); border: 0; border-radius: 12px; box-shadow: 0 0 30px rgba(240, 185, 58, 0.5); }
 .menu-start:active { transform: translate(-50%, -50%) scale(0.95); }
 .menu-start.hidden { display: none; }
+#exitOv { z-index: 30; } #exitOv button { margin-top: 10px; }
