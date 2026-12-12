@@ -35,7 +35,7 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
 /**
  * Aftershock phone controller as an app: a full-screen WebView showing the game's controller page
  * (https://<PC>:5173/controller.html), plus the phone's hardware buttons:
- *   Volume Up   -> FIRE   (held while pressed)
+ *   Volume Up   -> AIM + FIRE (held while pressed)
  *   Volume Down -> ZOOM in the tank / AIM on foot
  * While this app is in the foreground the volume keys are consumed, so the phone's volume does not
  * change. Leave the app (home / switch apps) and the buttons control the volume normally again.
@@ -99,7 +99,7 @@ public class MainActivity extends Activity {
         setup.addView(title);
 
         TextView hint = new TextView(this);
-        hint.setText("Scan the QR code in the game (PHONE menu), or type the PC address (e.g. 192.168.1.20:5173).\nVolume Up = FIRE · Volume Down = ZOOM / AIM on-off");
+        hint.setText("Scan the QR code in the game (PHONE menu), or type the PC address (e.g. 192.168.1.20:5173).\nVolume Up = AIM + FIRE (hold) · Volume Down = ZOOM / AIM on-off");
         hint.setTextColor(Color.parseColor("#c0c4d0"));
         hint.setGravity(Gravity.CENTER);
         hint.setPadding(0, (int) (10 * dp), 0, (int) (14 * dp));

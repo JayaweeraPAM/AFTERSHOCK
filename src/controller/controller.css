@@ -252,3 +252,9 @@ body.editing #hero .btn.hb::after { content: '\2725'; position: absolute; top: 2
 .menu-start:active { transform: translate(-50%, -50%) scale(0.95); }
 .menu-start.hidden { display: none; }
 #exitOv { z-index: 30; } #exitOv button { margin-top: 10px; }
+
+/* volume-button hint (Android app) */
+#padToast { position: absolute; left: 50%; top: 56px; transform: translate(-50%, -10px); z-index: 20; max-width: 80vw; padding: 8px 16px; border-radius: 20px; text-align: center; pointer-events: none;
+  font: 600 12px system-ui, sans-serif; letter-spacing: 0.06em; color: #fff; background: rgba(10, 12, 20, 0.85); border: 1px solid rgba(240, 185, 58, 0.5); opacity: 0; transition: opacity 0.3s, transform 0.3s; }
+#padToast.show { opacity: 1; transform: translate(-50%, 0); }
+.vol-note { color: #f0b93a; font-weight: 700; font-size: 13px; }

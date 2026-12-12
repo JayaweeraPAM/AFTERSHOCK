@@ -42,6 +42,7 @@ root.innerHTML = `
     <button class="tbtn ibtn" id="gear" aria-label="Controller settings" title="Settings">${ICO.gear}</button>
     <button class="tbtn ibtn exit-app" id="exitApp" aria-label="Exit" title="Exit">${ICO.power}</button>
   </div>
+  <div id="padToast" role="status"></div>
   <button class="menu-start hidden" id="menuStart" type="button"></button>
   <div id="car">
     <div class="btn brake" data-hold="brake"><span class="ico">▼</span>BRAKE</div>
@@ -859,7 +860,7 @@ setInterval(() => {
 
 // Hardware buttons from the Streetline Android app (android/): the app consumes the phone's volume
 // keys while it is open (so the volume doesn't change) and forwards them here.
-//   Volume Up   = FIRE (held while pressed)        — on foot, in the tank and the car (horn-free: no-op)
+//   Volume Up   = AIM + FIRE (held while pressed) on foot; FIRE in the tank / as a hero (car: no-op)
 //   Volume Down = ZOOM in the tank (gunner's sight) / AIM (held) on foot
 window.__padKey = (key, down) => {
   const btn = (sel) => root.querySelector(`#${mode} ${sel}`);
@@ -868,6 +869,11 @@ window.__padKey = (key, down) => {
     const el = btn(mode === 'tank' ? '.tfire' : mode === 'hero' ? '.hatk' : '.fire');
     if (down) held.add('Mouse0');
     else held.delete('Mouse0');
+    // on foot the button also aims (right mouse) while it is held, so the shot lands where the crosshair is
+    if (mode === 'foot') {
+      if (down) held.add('Mouse2');
+      else held.delete('Mouse2');
+    }
     el?.classList.toggle('down', down);
     if (down) navigator.vibrate?.(15);
   } else if (key === 'volDown') {
@@ -882,7 +888,22 @@ window.__padKey = (key, down) => {
     }
   }
 };
-document.documentElement.classList.toggle('in-app', /StreetlineApp/.test(navigator.userAgent));
+const inApp = /StreetlineApp/.test(navigator.userAgent);
+document.documentElement.classList.toggle('in-app', inApp);
+
+// in the Android app: tell the player what the volume buttons do (shown at the start and again on request)
+function padToast(text, ms = 6000) {
+  const t = $('#padToast');
+  t.textContent = text;
+  t.classList.add('show');
+  clearTimeout(padToast._t);
+  padToast._t = setTimeout(() => t.classList.remove('show'), ms);
+}
+const VOL_MSG = 'Volume Up = AIM + FIRE (hold)  ·  Volume Down = ZOOM / AIM toggle';
+if (inApp) {
+  $('#startOv p:not(#secureNote)').insertAdjacentHTML('afterend', `<p class="vol-note">🔊 ${VOL_MSG}</p>`);
+  $('#startBtn').addEventListener('click', () => setTimeout(() => padToast(VOL_MSG), 600));
+}
 
 // debug/testing hook (read-only)
 window.__pad = {
