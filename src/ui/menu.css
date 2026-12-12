@@ -158,3 +158,12 @@
 .menu-tagline { margin-top: 12px; font: 500 12px var(--am-font); letter-spacing: 4px; text-transform: uppercase; color: rgba(255, 255, 255, 0.7); }
 .menu-tagline::before { content: ''; display: block; width: 40px; height: 2px; margin-bottom: 9px; background: var(--am-accent); }
 @media (prefers-reduced-motion: reduce) { .menu-logo-wrap, .menu-logo-wrap::after { animation: none; } .menu-logo-wrap::after { display: none; } }
+
+/* loadout arrows: plain centred chevrons (override the generic .menu-buttons button styles) */
+#menu .loadout-card .lc-arrow {
+  all: unset; box-sizing: border-box; flex: none; width: 30px; height: 36px; display: grid; place-items: center; cursor: pointer;
+  color: var(--am-idle); transition: color var(--am-ease), transform var(--am-ease), background-color var(--am-ease);
+}
+#menu .loadout-card .lc-arrow .ico { display: block; width: 18px; height: 18px; }
+#menu .loadout-card .lc-arrow:hover { color: var(--am-accent); background: rgba(240, 185, 58, 0.12); transform: scale(1.1); }
+#menu .loadout-card .lc-arrow:focus-visible { outline: 1px solid var(--am-accent); }
