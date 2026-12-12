@@ -476,10 +476,10 @@ makeLook($('#look'), () => 2.0);
 makeLook($('#tlook'), () => 1.6 * tset.turret);
 makeLook($('#hlook'), () => 2.0);
 
-// superhero layout: button labels per hero (Aegis / Tether / Voltline), energy bar
+// superhero layout: button labels per hero (Aegis / Arachnix / Voltline), energy bar
 const HERO_LABELS = {
   aegis: { name: 'AEGIS', atk: 'PUNCH / THROW', pow: 'HEAT VISION', spec: 'SLAM', grab: 'GRAB CAR', up: 'UP', down: 'DOWN', fly: 'FLY / LAND' },
-  tether: { name: 'TETHER', atk: 'WEB / COMBO', pow: 'SWING', spec: 'WEB-ZIP', grab: 'PULL', up: 'JUMP / SWING', down: 'DIVE KICK', fly: null },
+  tether: { name: 'ARACHNIX', atk: 'WEB / COMBO', pow: 'SWING', spec: 'WEB-ZIP', grab: 'PULL', up: 'JUMP / SWING', down: 'DIVE KICK', fly: null },
   voltline: { name: 'VOLTLINE', atk: 'LIGHTNING', pow: 'CHARGE', spec: 'STORM', grab: null, up: 'JUMP / FLY', down: 'SHOCKWAVE', fly: null },
 };
 let heroId = null;

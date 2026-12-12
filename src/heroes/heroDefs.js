@@ -14,7 +14,7 @@ export const HEROES = {
   },
   tether: {
     id: 'tether',
-    name: 'Tether',
+    name: 'Arachnix',
     kind: 'swinger',
     look: 'hero_tether',
     base: 'sports_male_01',
