@@ -1,0 +1,13 @@
+# Render blueprint: the Aftershock realtime server (multiplayer /mp + phone controller /ctrl).
+# The game itself is static and hosted on Vercel; this one small service handles the WebSockets.
+services:
+  - type: web
+    name: aftershock-realtime
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: npm run realtime
+    healthCheckPath: /health
+    envVars:
+      - key: ALLOWED_ORIGINS
+        value: https://YOUR-GAME.vercel.app

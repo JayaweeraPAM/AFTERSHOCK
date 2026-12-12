@@ -1,0 +1,398 @@
+{
+  "version": 1,
+  "note": "Add a track: drop the file in public/music/tracks/ and add an entry here. tags = categories it can play in. gain = optional manual loudness trim (1 = unchanged). startup = id of the track that always plays first.",
+  "startup": "hiding-your-reality",
+  "categories": {
+    "cinematic": "Cinematic",
+    "hiphop": "Urban Hip-Hop",
+    "electronic": "Electronic",
+    "synthwave": "Synthwave",
+    "ambient": "Ambient City",
+    "driving": "Driving",
+    "energetic": "High Energy",
+    "action": "Action",
+    "suspense": "Suspense",
+    "chase": "Police Chase",
+    "relaxing": "Relaxing"
+  },
+  "moods": {
+    "menu": [
+      "cinematic"
+    ],
+    "explore": [
+      "ambient",
+      "hiphop",
+      "relaxing"
+    ],
+    "drive": [
+      "electronic",
+      "hiphop",
+      "synthwave",
+      "driving"
+    ],
+    "fast": [
+      "energetic",
+      "driving",
+      "electronic"
+    ],
+    "combat": [
+      "action",
+      "suspense"
+    ],
+    "chase": [
+      "chase",
+      "action"
+    ]
+  },
+  "tracks": [
+    {
+      "id": "heroic-age",
+      "title": "Heroic Age",
+      "artist": "Kevin MacLeod",
+      "file": "tracks/heroic-age.mp3",
+      "tags": [
+        "cinematic"
+      ],
+      "license": "CC BY 4.0",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Heroic%20Age.mp3"
+    },
+    {
+      "id": "five-armies",
+      "title": "Five Armies",
+      "artist": "Kevin MacLeod",
+      "file": "tracks/five-armies.mp3",
+      "tags": [
+        "cinematic",
+        "action"
+      ],
+      "license": "CC BY 4.0",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Five%20Armies.mp3"
+    },
+    {
+      "id": "impact-prelude",
+      "title": "Impact Prelude",
+      "artist": "Kevin MacLeod",
+      "file": "tracks/impact-prelude.mp3",
+      "tags": [
+        "cinematic"
+      ],
+      "license": "CC BY 4.0",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Impact%20Prelude.mp3"
+    },
+    {
+      "id": "cool-vibes",
+      "title": "Cool Vibes",
+      "artist": "Kevin MacLeod",
+      "file": "tracks/cool-vibes.mp3",
+      "tags": [
+        "hiphop",
+        "relaxing"
+      ],
+      "license": "CC BY 4.0",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Cool%20Vibes.mp3"
+    },
+    {
+      "id": "groove-grove",
+      "title": "Groove Grove",
+      "artist": "Kevin MacLeod",
+      "file": "tracks/groove-grove.mp3",
+      "tags": [
+        "hiphop",
+        "driving"
+      ],
+      "license": "CC BY 4.0",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Groove%20Grove.mp3"
+    },
+    {
+      "id": "galactic-rap",
+      "title": "Galactic Rap",
+      "artist": "Kevin MacLeod",
+      "file": "tracks/galactic-rap.mp3",
+      "tags": [
+        "hiphop",
+        "electronic"
+      ],
+      "license": "CC BY 4.0",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Galactic%20Rap.mp3"
+    },
+    {
+      "id": "bass-walker",
+      "title": "Bass Walker",
+      "artist": "Kevin MacLeod",
+      "file": "tracks/bass-walker.mp3",
+      "tags": [
+        "hiphop",
+        "ambient"
+      ],
+      "license": "CC BY 4.0",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Bass%20Walker.mp3"
+    },
+    {
+      "id": "exit-the-premises",
+      "title": "Exit the Premises",
+      "artist": "Kevin MacLeod",
+      "file": "tracks/exit-the-premises.mp3",
+      "tags": [
+        "electronic",
+        "driving",
+        "energetic"
+      ],
+      "license": "CC BY 4.0",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Exit%20the%20Premises.mp3"
+    },
+    {
+      "id": "ouroboros",
+      "title": "Ouroboros",
+      "artist": "Kevin MacLeod",
+      "file": "tracks/ouroboros.mp3",
+      "tags": [
+        "electronic",
+        "driving"
+      ],
+      "license": "CC BY 4.0",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Ouroboros.mp3"
+    },
+    {
+      "id": "raving-energy",
+      "title": "Raving Energy",
+      "artist": "Kevin MacLeod",
+      "file": "tracks/raving-energy.mp3",
+      "tags": [
+        "electronic",
+        "energetic"
+      ],
+      "license": "CC BY 4.0",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Raving%20Energy.mp3"
+    },
+    {
+      "id": "edm-detection-mode",
+      "title": "EDM Detection Mode",
+      "artist": "Kevin MacLeod",
+      "file": "tracks/edm-detection-mode.mp3",
+      "tags": [
+        "electronic",
+        "energetic"
+      ],
+      "license": "CC BY 4.0",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/EDM%20Detection%20Mode.mp3"
+    },
+    {
+      "id": "volatile-reaction",
+      "title": "Volatile Reaction",
+      "artist": "Kevin MacLeod",
+      "file": "tracks/volatile-reaction.mp3",
+      "tags": [
+        "electronic",
+        "energetic",
+        "chase"
+      ],
+      "license": "CC BY 4.0",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Volatile%20Reaction.mp3"
+    },
+    {
+      "id": "cyborg-ninja",
+      "title": "Cyborg Ninja",
+      "artist": "Kevin MacLeod",
+      "file": "tracks/cyborg-ninja.mp3",
+      "tags": [
+        "synthwave",
+        "driving",
+        "energetic"
+      ],
+      "license": "CC BY 4.0",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Cyborg%20Ninja.mp3"
+    },
+    {
+      "id": "space-fighter-loop",
+      "title": "Space Fighter Loop",
+      "artist": "Kevin MacLeod",
+      "file": "tracks/space-fighter-loop.mp3",
+      "tags": [
+        "synthwave",
+        "energetic",
+        "chase"
+      ],
+      "license": "CC BY 4.0",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Space%20Fighter%20Loop.mp3"
+    },
+    {
+      "id": "night-vigil",
+      "title": "Night Vigil",
+      "artist": "Kevin MacLeod",
+      "file": "tracks/night-vigil.mp3",
+      "tags": [
+        "synthwave",
+        "ambient"
+      ],
+      "license": "CC BY 4.0",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Night%20Vigil.mp3"
+    },
+    {
+      "id": "lightless-dawn",
+      "title": "Lightless Dawn",
+      "artist": "Kevin MacLeod",
+      "file": "tracks/lightless-dawn.mp3",
+      "tags": [
+        "ambient"
+      ],
+      "license": "CC BY 4.0",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Lightless%20Dawn.mp3"
+    },
+    {
+      "id": "clean-soul",
+      "title": "Clean Soul",
+      "artist": "Kevin MacLeod",
+      "file": "tracks/clean-soul.mp3",
+      "tags": [
+        "ambient",
+        "relaxing"
+      ],
+      "license": "CC BY 4.0",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Clean%20Soul.mp3"
+    },
+    {
+      "id": "static-motion",
+      "title": "Static Motion",
+      "artist": "Kevin MacLeod",
+      "file": "tracks/static-motion.mp3",
+      "tags": [
+        "ambient",
+        "suspense"
+      ],
+      "license": "CC BY 4.0",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Static%20Motion.mp3"
+    },
+    {
+      "id": "run-amok",
+      "title": "Run Amok",
+      "artist": "Kevin MacLeod",
+      "file": "tracks/run-amok.mp3",
+      "tags": [
+        "driving",
+        "energetic"
+      ],
+      "license": "CC BY 4.0",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Run%20Amok.mp3"
+    },
+    {
+      "id": "killing-time",
+      "title": "Killing Time",
+      "artist": "Kevin MacLeod",
+      "file": "tracks/killing-time.mp3",
+      "tags": [
+        "driving",
+        "hiphop"
+      ],
+      "license": "CC BY 4.0",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Killing%20Time.mp3"
+    },
+    {
+      "id": "rhinoceros",
+      "title": "Rhinoceros",
+      "artist": "Kevin MacLeod",
+      "file": "tracks/rhinoceros.mp3",
+      "tags": [
+        "driving",
+        "action"
+      ],
+      "license": "CC BY 4.0",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Rhinoceros.mp3"
+    },
+    {
+      "id": "hitman",
+      "title": "Hitman",
+      "artist": "Kevin MacLeod",
+      "file": "tracks/hitman.mp3",
+      "tags": [
+        "action",
+        "suspense",
+        "chase"
+      ],
+      "license": "CC BY 4.0",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Hitman.mp3"
+    },
+    {
+      "id": "aggressor",
+      "title": "Aggressor",
+      "artist": "Kevin MacLeod",
+      "file": "tracks/aggressor.mp3",
+      "tags": [
+        "action",
+        "chase"
+      ],
+      "license": "CC BY 4.0",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Aggressor.mp3"
+    },
+    {
+      "id": "hiding-your-reality",
+      "title": "Hiding Your Reality",
+      "artist": "Kevin MacLeod",
+      "file": "tracks/hiding-your-reality.mp3",
+      "tags": [
+        "suspense",
+        "action"
+      ],
+      "license": "CC BY 4.0",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Hiding%20Your%20Reality.mp3"
+    },
+    {
+      "id": "chase-pulse-faster",
+      "title": "Chase Pulse Faster",
+      "artist": "Kevin MacLeod",
+      "file": "tracks/chase-pulse-faster.mp3",
+      "tags": [
+        "chase",
+        "action"
+      ],
+      "license": "CC BY 4.0",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Chase%20Pulse%20Faster.mp3"
+    },
+    {
+      "id": "cut-and-run",
+      "title": "Cut and Run",
+      "artist": "Kevin MacLeod",
+      "file": "tracks/cut-and-run.mp3",
+      "tags": [
+        "chase",
+        "action",
+        "energetic"
+      ],
+      "license": "CC BY 4.0",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Cut%20and%20Run.mp3"
+    },
+    {
+      "id": "carefree",
+      "title": "Carefree",
+      "artist": "Kevin MacLeod",
+      "file": "tracks/carefree.mp3",
+      "tags": [
+        "relaxing"
+      ],
+      "license": "CC BY 4.0",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Carefree.mp3"
+    },
+    {
+      "id": "wallpaper",
+      "title": "Wallpaper",
+      "artist": "Kevin MacLeod",
+      "file": "tracks/wallpaper.mp3",
+      "tags": [
+        "relaxing",
+        "ambient"
+      ],
+      "license": "CC BY 4.0",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Wallpaper.mp3"
+    },
+    {
+      "id": "laid-back-guitars",
+      "title": "Laid Back Guitars",
+      "artist": "Kevin MacLeod",
+      "file": "tracks/laid-back-guitars.mp3",
+      "tags": [
+        "relaxing"
+      ],
+      "license": "CC BY 4.0",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Laid%20Back%20Guitars.mp3"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Streetline – character viewer</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #15171c; overflow: hidden; font: 13px system-ui, sans-serif; color: #ddd; }
+      #ui { position: fixed; left: 8px; top: 8px; display: flex; flex-wrap: wrap; gap: 4px; max-width: 760px; z-index: 2; }
+      #ui button { background: #262a33; color: #eee; border: 1px solid #3a404c; border-radius: 4px; padding: 5px 9px; cursor: pointer; }
+      #ui button.on { background: #2a7fff; border-color: #2a7fff; }
+      #info { position: fixed; left: 8px; bottom: 8px; z-index: 2; color: #9fe8ff; white-space: pre; font-family: ui-monospace, monospace; }
+    </style>
+  </head>
+  <body>
+    <div id="ui"></div>
+    <div id="info"></div>
+    <script type="module" src="/src/characters/viewer.js"></script>
+  </body>
+</html>
