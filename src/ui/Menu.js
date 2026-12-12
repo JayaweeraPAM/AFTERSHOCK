@@ -158,13 +158,15 @@ export class Menu {
         game.heroes.setHero(seq[(seq.indexOf(game.heroes.id) + d + seq.length) % seq.length]);
       }),
     );
-    this.buttons.appendChild(strip);
+    this.el.querySelector('.menu-loadout')?.remove();
+    this.el.appendChild(strip); // outside the sliding column, so it stays put when Settings opens
   }
 
   _openSettings() {
     if (this.settingsPage?.root.isConnected) return;
-    this.settingsPage ||= new SettingsPage(this.game, CONTROLS, { click: () => this._click(), onClose: () => this.panel.classList.remove('away') });
+    this.settingsPage ||= new SettingsPage(this.game, CONTROLS, { click: () => this._click(), onClose: () => { this.panel.classList.remove('away'); this.el.classList.remove('st-open'); } });
     this.panel.classList.add('away'); // main menu slides out
+    this.el.classList.add('st-open');
     this.settingsPage.open(this.el);
   }
 
@@ -187,7 +189,7 @@ export class Menu {
     const up = e.code === 'ArrowUp' || e.code === 'KeyW';
     const down = e.code === 'ArrowDown' || e.code === 'KeyS';
     if (!up && !down) return;
-    const items = [...this.buttons.querySelectorAll('.menu-btn:not(:disabled), .loadout-card')];
+    const items = [...[...this.buttons.querySelectorAll('.menu-btn:not(:disabled)'), ...this.el.querySelectorAll('.loadout-card')]];
     if (!items.length) return;
     const cur = items.findIndex((x) => x === active || x.contains(active));
     const n = down ? (cur + 1) % items.length : cur <= 0 ? items.length - 1 : cur - 1;

@@ -167,3 +167,9 @@
 #menu .loadout-card .lc-arrow .ico { display: block; width: 18px; height: 18px; }
 #menu .loadout-card .lc-arrow:hover { color: var(--am-accent); background: rgba(240, 185, 58, 0.12); transform: scale(1.1); }
 #menu .loadout-card .lc-arrow:focus-visible { outline: 1px solid var(--am-accent); }
+
+/* loadout cards live on the menu screen itself (not in the sliding column) */
+.menu-loadout { position: fixed; left: 4vw; bottom: calc(2.2vh + 26px); width: min(var(--am-col), 92vw); margin: 0; z-index: 2; transition: opacity 0.25s ease; }
+@media (min-width: 900px) { .menu-loadout { left: auto; } }
+#menu.st-open .menu-loadout { opacity: 0; pointer-events: none; }
+.menu-loadout { animation-fill-mode: backwards; } /* let the fade-out rule win after the entrance animation */
