@@ -226,3 +226,59 @@ body { font-family: 'Segoe UI', system-ui, sans-serif; color: #fff; user-select:
 .g-colors { display: flex; gap: 5px; flex-wrap: wrap; }
 .g-colors span { width: 20px; height: 20px; border-radius: 50%; cursor: pointer; border: 2px solid rgba(255,255,255,.25); }
 .g-colors span.on { border-color: #fff; }
+.menu-logo-img { display: block; width: 440px; max-width: 92vw; margin: 0 auto -10px; max-height: 26vh; object-fit: contain; filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.7)); pointer-events: none; user-select: none; }
+#menu.title:not(.loading) .menu-sub { display: none; } /* the logo already carries the tagline */
+
+/* ===== main menu: single column + settings page ===== */
+.menu-panel { width: 380px; max-width: 94vw; max-height: 100vh; overflow-y: auto; overflow-x: hidden; padding: 6px; transition: transform 0.22s ease, opacity 0.22s ease; scrollbar-width: thin; }
+.menu-panel.away { transform: translateX(-24px); opacity: 0; pointer-events: none; }
+.menu-buttons { gap: 10px; }
+.menu-buttons button { transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease; }
+.menu-buttons button:hover:not(:disabled), .menu-buttons button:focus-visible { transform: translateY(-2px) scale(1.015); box-shadow: 0 0 18px rgba(240, 185, 58, 0.45); border-color: #f0b93a; }
+.menu-buttons button:focus-visible { outline: 2px solid #f0b93a; outline-offset: 2px; background: rgba(240, 185, 58, 0.9); color: #111; }
+.menu-buttons button.primary { font-size: 21px; padding: 16px; background: #f0b93a; border-color: #f0b93a; letter-spacing: 0.08em; }
+.menu-buttons button.wide { font-size: 16px; }
+.menu-buttons button.quit { opacity: 0.7; font-size: 14px; }
+.menu-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.menu-buttons .card { display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px 12px; font-weight: 600; min-width: 0; }
+.card-ico { font-size: 26px; line-height: 1; flex: none; }
+.card-txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.card-txt small { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.6; }
+.card-txt b { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-txt em { font-style: normal; font-size: 11px; opacity: 0.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu-buttons button.card:hover:not(:disabled), .menu-buttons button.card:focus-visible { color: #111; }
+
+.settings { position: fixed; inset: 0; z-index: 11; display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: rgba(4, 6, 12, 0.62); backdrop-filter: blur(10px); opacity: 0; transition: opacity 0.22s ease; }
+.settings.open { opacity: 1; }
+.st-card { width: min(860px, 100%); max-height: 100%; display: flex; flex-direction: column; background: rgba(14, 16, 24, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+  transform: translateY(14px); transition: transform 0.22s ease; font-family: 'Segoe UI', system-ui, sans-serif; }
+.settings.open .st-card { transform: none; }
+.st-card header { display: flex; align-items: center; justify-content: space-between; padding: 16px 22px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+.st-card h2 { margin: 0; font-size: 24px; font-weight: 900; font-style: italic; letter-spacing: 0.08em; text-transform: uppercase; color: #f0b93a; }
+.st-back, .st-tabs button, .st-seg button { font: 600 14px inherit; font-family: inherit; color: #fff; cursor: pointer; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 6px; transition: background-color 0.15s, border-color 0.15s, color 0.15s; }
+.st-back { padding: 8px 16px; }
+.st-back:hover, .st-tabs button:hover, .st-seg button:hover { border-color: #f0b93a; background: rgba(240, 185, 58, 0.15); }
+.st-body { display: flex; min-height: 0; overflow: hidden; flex: 1; }
+.st-tabs { display: flex; flex-direction: column; gap: 6px; padding: 16px; width: 190px; flex: none; border-right: 1px solid rgba(255, 255, 255, 0.1); }
+.st-tabs button { text-align: left; padding: 12px 14px; }
+.st-tabs button.on, .st-seg button.on { background: #f0b93a; color: #111; border-color: #f0b93a; }
+.st-tabs button:focus-visible, .st-seg button:focus-visible, .st-back:focus-visible, .st-slider input:focus-visible { outline: 2px solid #f0b93a; outline-offset: 2px; }
+.st-content { flex: 1; padding: 20px 26px; overflow-y: auto; }
+.st-content.in { animation: stIn 0.2s ease; }
+@keyframes stIn { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+.st-content h3 { margin: 0 0 14px; font-size: 13px; letter-spacing: 0.22em; text-transform: uppercase; opacity: 0.6; }
+.st-field { margin-bottom: 22px; }
+.st-label { margin-bottom: 8px; } .st-label b { display: block; font-size: 16px; } .st-label small { opacity: 0.6; font-size: 12px; }
+.st-seg { display: flex; flex-wrap: wrap; gap: 8px; } .st-seg button { padding: 9px 16px; }
+.st-slider { display: grid; grid-template-columns: 90px 1fr 46px; gap: 14px; align-items: center; margin-bottom: 16px; font-size: 15px; }
+.st-slider output { text-align: right; color: #f0b93a; font-variant-numeric: tabular-nums; }
+.st-slider input { -webkit-appearance: none; appearance: none; width: 100%; height: 18px; background: transparent; cursor: pointer; }
+.st-slider input::-webkit-slider-runnable-track { height: 5px; border-radius: 3px; background: linear-gradient(90deg, #f0b93a var(--v, 50%), rgba(255, 255, 255, 0.18) var(--v, 50%)); }
+.st-slider input::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -5.5px; border-radius: 50%; background: #fff; border: 2px solid #f0b93a; }
+.st-slider input::-moz-range-progress { height: 5px; background: #f0b93a; border-radius: 3px; }
+.st-controls div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.07); font-size: 14px; }
+.st-controls b { color: #f0b93a; }
+@media (max-width: 640px) { .st-body { flex-direction: column; } .st-tabs { flex-direction: row; width: auto; overflow-x: auto; border-right: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.1); } .st-tabs button { white-space: nowrap; } }
+@media (prefers-reduced-motion: reduce) { .menu-panel, .settings, .st-card, .st-content.in { transition: none; animation: none; } }
