@@ -387,7 +387,8 @@ export class CrowdRenderer {
     let rate = 1;
     const st = ped.state;
     if (st === 'dead' || st === 'deadFlung' || st === 'flung' || st === 'down' || ped.fall > 0.3) clip = 'dead';
-    else if ((ped.armRaise || 0) > 0.5) clip = 'handsUp';
+    // hands-up is a standing pose: a panicked pedestrian who is running away uses the run cycle instead (no sliding)
+    else if ((ped.armRaise || 0) > 0.5 && !(ped.flee > 0 && (st === 'walk' || st === 'cross' || st === 'chase'))) clip = 'handsUp';
     else if ((ped.aim || 0) > 0.5) clip = 'aim';
     else if (st === 'chase' || ped.flee > 0) {
       clip = 'run';
