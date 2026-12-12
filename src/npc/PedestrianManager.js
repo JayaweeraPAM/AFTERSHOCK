@@ -34,7 +34,7 @@ export class PedestrianManager {
     this.officerSlots = this.peds.slice(MAX_PEDS);
     this.recycleTimer = 0;
     this.maxActive = MAX_PEDS;
-    this.bubbles = new SpeechBubbles();
+    this.bubbles = null; // street-chatter subtitles are turned off
     for (const p of this.civilians) this.spawn(p, 6, 120, false);
   }
 
@@ -328,7 +328,7 @@ export class PedestrianManager {
   // speaker starts a line (world-projected speech bubble near the camera only)
   onChatTurn(speaker, listener) {
     if (speaker.pos.distanceToSquared(this.game.camera.position) > 32 * 32) return;
-    this.bubbles.say(speaker, pickLine(this.game, listener.act === 'listen' && Math.random() < 0.4));
+    this.bubbles?.say(speaker, pickLine(this.game, listener.act === 'listen' && Math.random() < 0.4));
   }
 
   update(dt) {
@@ -356,7 +356,7 @@ export class PedestrianManager {
       this._pairTimer = 0.5;
       this._pairUp();
     }
-    this.bubbles.update(dt, this.game.camera);
+    this.bubbles?.update(dt, this.game.camera);
     // dead officers free their slot after a while
     for (const o of this.officerSlots) {
       if (o.active && o.state === 'dead' && (o.deadTime > 20 || (o.deadTime > 5 && o.pos.distanceTo(pp) > 60))) this.deactivate(o);

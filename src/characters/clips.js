@@ -222,23 +222,22 @@ const AUTHORED = {
       [3.6, { RightArm: { to: [-0.25, -0.95, 0.2] }, RightForeArm: { to: [0.15, -0.25, 0.95] } }],
     ],
   },
+  // talking / listening: plain upright standing (arms hang naturally) with a small hand gesture and head movement
   talk: {
     loop: true,
     keys: [
-      [0, { RightArm: { to: [-0.3, -0.9, 0.25] }, RightForeArm: { to: [-0.1, 0.05, 1] }, LeftArm: { to: [0.25, -0.95, 0.1] } }],
-      [0.6, { RightArm: { to: [-0.45, -0.8, 0.35] }, RightForeArm: { to: [-0.35, 0.35, 0.85] }, LeftArm: { to: [0.3, -0.9, 0.2] }, LeftForeArm: { to: [0.1, -0.1, 1] }, Head: [0.05, 0.1, 0] }],
-      [1.3, { RightArm: { to: [-0.3, -0.9, 0.25] }, RightForeArm: { to: [-0.1, 0.05, 1] }, LeftArm: { to: [0.35, -0.85, 0.3] }, LeftForeArm: { to: [0.3, 0.3, 0.9] }, Head: [-0.03, -0.08, 0] }],
-      [2, { RightArm: { to: [-0.4, -0.85, 0.3] }, RightForeArm: { to: [-0.3, 0.2, 0.93] }, LeftArm: { to: [0.25, -0.95, 0.1] }, Head: [0.04, 0.05, 0] }],
-      [2.6, { RightArm: { to: [-0.3, -0.9, 0.25] }, RightForeArm: { to: [-0.1, 0.05, 1] }, LeftArm: { to: [0.25, -0.95, 0.1] } }],
+      [0, { RightArm: { to: [-0.2, -0.97, 0.1] }, RightForeArm: { to: [-0.05, -0.55, 0.83] }, LeftArm: { to: [0.2, -0.97, 0.1] }, LeftForeArm: { to: [0.05, -0.8, 0.6] }, Head: [0.02, 0.06, 0] }],
+      [0.7, { RightArm: { to: [-0.24, -0.93, 0.2] }, RightForeArm: { to: [-0.12, -0.25, 0.96] }, LeftArm: { to: [0.2, -0.97, 0.1] }, LeftForeArm: { to: [0.05, -0.8, 0.6] }, Head: [0.04, 0.1, 0] }],
+      [1.5, { RightArm: { to: [-0.2, -0.97, 0.1] }, RightForeArm: { to: [-0.05, -0.55, 0.83] }, LeftArm: { to: [0.24, -0.93, 0.2] }, LeftForeArm: { to: [0.1, -0.3, 0.95] }, Head: [0, -0.06, 0] }],
+      [2.4, { RightArm: { to: [-0.2, -0.97, 0.1] }, RightForeArm: { to: [-0.05, -0.55, 0.83] }, LeftArm: { to: [0.2, -0.97, 0.1] }, LeftForeArm: { to: [0.05, -0.8, 0.6] }, Head: [0.02, 0.06, 0] }],
     ],
   },
   listen: {
     loop: true,
     keys: [
-      [0, { LeftArm: { to: [0.3, -0.92, 0.25] }, LeftForeArm: { to: [-0.85, 0, 0.5] }, RightArm: { to: [-0.3, -0.92, 0.25] }, RightForeArm: { to: [0.85, 0.12, 0.5] }, Head: [0.05, 0, 0] }],
-      [0.9, { LeftArm: { to: [0.3, -0.92, 0.25] }, LeftForeArm: { to: [-0.85, 0, 0.5] }, RightArm: { to: [-0.3, -0.92, 0.25] }, RightForeArm: { to: [0.85, 0.12, 0.5] }, Head: [0.2, 0, 0] }],
-      [1.5, { LeftArm: { to: [0.3, -0.92, 0.25] }, LeftForeArm: { to: [-0.85, 0, 0.5] }, RightArm: { to: [-0.3, -0.92, 0.25] }, RightForeArm: { to: [0.85, 0.12, 0.5] }, Head: [0.05, 0, 0] }],
-      [3, { LeftArm: { to: [0.3, -0.92, 0.25] }, LeftForeArm: { to: [-0.85, 0, 0.5] }, RightArm: { to: [-0.3, -0.92, 0.25] }, RightForeArm: { to: [0.85, 0.12, 0.5] }, Head: [0.05, 0.1, 0] }],
+      [0, { RightArm: { to: [-0.2, -0.98, 0.05] }, LeftArm: { to: [0.2, -0.98, 0.05] }, RightForeArm: { to: [-0.03, -0.85, 0.5] }, LeftForeArm: { to: [0.03, -0.85, 0.5] }, Head: [0.02, 0, 0] }],
+      [1, { RightArm: { to: [-0.2, -0.98, 0.05] }, LeftArm: { to: [0.2, -0.98, 0.05] }, RightForeArm: { to: [-0.03, -0.85, 0.5] }, LeftForeArm: { to: [0.03, -0.85, 0.5] }, Head: [0.1, 0.04, 0] }],
+      [2, { RightArm: { to: [-0.2, -0.98, 0.05] }, LeftArm: { to: [0.2, -0.98, 0.05] }, RightForeArm: { to: [-0.03, -0.85, 0.5] }, LeftForeArm: { to: [0.03, -0.85, 0.5] }, Head: [0.02, -0.04, 0] }],
     ],
   },
   browse: {
@@ -280,6 +279,14 @@ function childOf(tpl, n) {
   return c ? canon(c.name) : null;
 }
 
+const STAND_CLIPS = new Set(['talk', 'listen', 'loiter']);
+const STAND = {
+  LeftUpLeg: { to: [0.05, -1, 0.02] },
+  RightUpLeg: { to: [-0.05, -1, 0.02] },
+  LeftLeg: { to: [0.02, -1, -0.01] },
+  RightLeg: { to: [-0.02, -1, -0.01] },
+};
+
 // Bake one authored clip. Pose rotations are model-space Euler (x,y,z) applied on top of the idle pose.
 function author(tpl, name, { loop, keys }) {
   const times = new Float32Array(keys.length);
@@ -291,7 +298,9 @@ function author(tpl, name, { loop, keys }) {
   const hipsParent = tpl.bones.Hips.parent.matrixWorld;
   const baseHips = tpl.base.hips.clone().applyMatrix4(hipsParent);
 
-  keys.forEach(([t, pose, off], k) => {
+  keys.forEach(([t, pose0, off], k) => {
+    // chatting / idling poses stand tall: legs straight down, together (the base idle has a wide soldier stance)
+    const pose = STAND_CLIPS.has(name) ? { ...STAND, ...pose0 } : pose0;
     times[k] = t;
     for (const n of tpl.order) {
       const pw = parentWorldQuat(tpl, n, world);
