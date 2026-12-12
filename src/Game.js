@@ -702,6 +702,7 @@ export class Game {
 
     if (this.paused) {
       this.heroes.hud.el.style.display = 'none';
+      this.remote.update(dt); // keep telling the phone the game is on its menu (START GAME / RESUME button)
       // keep the world drawn behind the menu, but don't simulate
       if (input.wasPressed('Escape') || input.wasPressed('KeyP')) {
         const panel = document.querySelector('.menu-phone');

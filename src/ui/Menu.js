@@ -162,6 +162,18 @@ export class Menu {
     this.el.appendChild(strip); // outside the sliding column, so it stays put when Settings opens
   }
 
+  // phone controller START GAME / RESUME: title -> continue a save (or start a new game), pause -> resume
+  phoneStart() {
+    if (!this.visible || this.loading) return;
+    this.el.querySelector('.settings')?.remove();
+    this.panel.classList.remove('away');
+    this.el.classList.remove('st-open');
+    if (this.mode === 'title') {
+      if (hasSave()) this.game.loadGame();
+      else this.game.newGame();
+    } else this.game.resume();
+  }
+
   _openSettings() {
     if (this.settingsPage?.root.isConnected) return;
     this.settingsPage ||= new SettingsPage(this.game, CONTROLS, { click: () => this._click(), onClose: () => { this.panel.classList.remove('away'); this.el.classList.remove('st-open'); } });

@@ -59,7 +59,9 @@ export class RemoteControl {
         this.look[0] += msg.lx || 0;
         this.look[1] += msg.ly || 0;
       } else if (msg.t === 'p') {
-        this.presses.push(msg.code);
+        // phone START GAME / RESUME: acts on the PC's menu directly (not a game key)
+        if (msg.code === 'MenuStart') this.game.menu.phoneStart();
+        else this.presses.push(msg.code);
       }
     };
     ws.onclose = () => {
@@ -159,6 +161,7 @@ export class RemoteControl {
     this.ws.send(
       JSON.stringify({
         type: 'status',
+        menu: this.game.menu.visible && !this.game.menu.loading ? this.game.menu.mode : null,
         mode: tank ? 'tank' : p.inVehicle ? 'car' : hero?.active ? 'hero' : 'foot',
         hero: hero?.id || null,
         heroMode: hero?.mode,

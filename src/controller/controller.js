@@ -42,6 +42,7 @@ root.innerHTML = `
     <button class="tbtn ibtn" id="gear" aria-label="Controller settings" title="Settings">${ICO.gear}</button>
     <button class="tbtn ibtn exit-app" id="exitApp" aria-label="Hold to exit" title="Hold to exit">${ICO.power}<i class="hold"></i></button>
   </div>
+  <button class="menu-start hidden" id="menuStart" type="button"></button>
   <div id="car">
     <div class="btn brake" data-hold="brake"><span class="ico">▼</span>BRAKE</div>
     <div class="btn hb" data-hold="Space"><span class="ico">Ⓗ</span>HANDBRAKE</div>
@@ -214,6 +215,7 @@ function connect() {
     } else if (msg.type === 'status') {
       setStatus('CONNECTED', true);
       setMode(msg.mode);
+      setMenuStart(msg.menu);
       $('#speed').textContent = msg.mode === 'car' || msg.mode === 'tank' ? `${Math.round(msg.speed)} KM/H` : '';
       if (msg.mode === 'tank') setReload(msg.reload || 0, msg.hull);
       if (msg.mode === 'hero') setHero(msg);
@@ -227,6 +229,17 @@ function connect() {
     if (!stopRetry) setTimeout(connect, 1500);
   };
 }
+
+// the game is on its menu (title / pause): a big START GAME / RESUME button starts it from the phone
+function setMenuStart(menu) {
+  const b = $('#menuStart');
+  b.classList.toggle('hidden', !menu || !startedOnce);
+  if (menu) b.textContent = menu === 'title' ? 'START GAME' : 'RESUME';
+}
+$('#menuStart').addEventListener('click', () => {
+  navigator.vibrate?.(20);
+  send({ t: 'p', code: 'MenuStart' });
+});
 
 function setMode(m) {
   if (m === mode) return;
@@ -275,6 +288,7 @@ if (!window.isSecureContext) {
 }
 $('#startBtn').addEventListener('click', async () => {
   startedOnce = true;
+  send({ t: 'p', code: 'MenuStart' }); // game still on its menu? start it too
   // iOS (and some Chrome builds) want an explicit permission request from this tap.
   try {
     if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {

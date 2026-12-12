@@ -247,3 +247,9 @@ body.editing #hero .btn.hb::after { content: '\2725'; position: absolute; top: 2
 @media (prefers-reduced-motion: reduce) { #hero .henergy.low #henergyFill { animation: none; } #hero .btn.hb { transition: none; } }
 #hero .btn.hb .lbl { font-size: 9px; letter-spacing: 0.04em; max-width: 96%; white-space: nowrap; }
 #hero .hatk .lbl { font-size: 10.5px; letter-spacing: 0.08em; }
+
+/* phone START GAME / RESUME (shown while the game is on its menu) */
+.menu-start { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 9; padding: 16px 38px; font: 800 20px system-ui, sans-serif; letter-spacing: 0.18em; color: #15110a;
+  background: linear-gradient(180deg, #ffd26a, #f0b93a); border: 0; border-radius: 12px; box-shadow: 0 0 30px rgba(240, 185, 58, 0.5); }
+.menu-start:active { transform: translate(-50%, -50%) scale(0.95); }
+.menu-start.hidden { display: none; }
