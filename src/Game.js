@@ -712,8 +712,7 @@ export class Game {
         // slow cinematic orbit behind the title screen
         input.mouseDX = input.mouseDY = input.wheel = 0;
         const cc = this.cameraController;
-        cc.yaw += dt * 0.06;
-        cc.pitch = 0.32;
+        this.menu.sway(cc, dt); // slow orbit + sway + mouse parallax
         const playDist = cc.distance;
         cc.distance = 11;
         cc.update(dt, player.position, null, false);

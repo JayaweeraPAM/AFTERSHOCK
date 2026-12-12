@@ -5,6 +5,8 @@ import { VEHICLE_TYPES, CAR_COLORS } from '../vehicles/VehicleModel.js';
 import { hasSave, readSave } from '../utils/SaveSystem.js';
 import { MISSIONS } from '../missions/MissionManager.js';
 import { SettingsPage } from './SettingsPage.js';
+import { HERO_IDS } from '../heroes/heroDefs.js';
+import './menu.css';
 
 const CONTROLS = [
   ['W A S D', 'Move / drive'],
@@ -20,6 +22,20 @@ const CONTROLS = [
   ['T', 'Fast-forward time'],
 ];
 
+// 20px line icons (stroke = currentColor)
+const svg = (d) => `<svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICON = {
+  garage: svg('<path d="M3 21V9l9-6 9 6v12"/><path d="M7 21v-7h10v7"/><path d="M7 17h10"/>'),
+  globe: svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'),
+  phone: svg('<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>'),
+  gear: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+  power: svg('<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/>'),
+  person: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>'),
+  bolt: svg('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'),
+  prev: svg('<path d="m15 6-6 6 6 6"/>'),
+  next: svg('<path d="m9 6 6 6-6 6"/>'),
+};
+
 // Title + pause menu overlay.
 export class Menu {
   constructor(game) {
@@ -32,7 +48,9 @@ export class Menu {
         <div class="menu-sub"></div>
         <div class="menu-buttons"></div>
         <div class="menu-info"></div>
-      </div>`;
+      </div>
+      <div class="menu-version">v0.1 ALPHA</div>
+      <div class="menu-hints"><span><b>W/S</b> Navigate</span><span><b>Enter</b> Select</span><span><b>Esc</b> Back</span></div>`;
     document.body.appendChild(el);
     this.el = el;
     this.sub = el.querySelector('.menu-sub');
@@ -42,12 +60,38 @@ export class Menu {
     this.visible = false;
     this.panel = el.querySelector('.menu-panel');
     window.addEventListener('keydown', (e) => this._onKey(e));
+    // subtle parallax of the background camera with the mouse (smoothed)
+    this._m = { x: 0, y: 0 };
+    this._p = { x: 0, y: 0, ax: 0 };
+    this._t = 0;
+    window.addEventListener('pointermove', (e) => {
+      this._m.x = (e.clientX / innerWidth - 0.5) * 2;
+      this._m.y = (e.clientY / innerHeight - 0.5) * 2;
+    });
+    this.reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
-  _button(label, fn, cls = '') {
+  // title-screen background camera: slow orbit + gentle sway + mouse parallax (called by Game each frame)
+  sway(cc, dt) {
+    cc.yaw += dt * 0.06;
+    cc.pitch = 0.32;
+    if (this.reduceMotion) return;
+    this._t += dt;
+    const p = this._p;
+    const k = 1 - Math.exp(-3 * dt);
+    p.x += (this._m.x - p.x) * k;
+    p.y += (this._m.y - p.y) * k;
+    const ax = p.x * 0.05 + Math.sin(this._t * 0.35) * 0.012; // yaw offset (applied as a delta: yaw accumulates)
+    cc.yaw += ax - p.ax;
+    p.ax = ax;
+    cc.pitch = 0.32 + p.y * 0.035 + Math.sin(this._t * 0.27) * 0.01;
+  }
+
+  _button(label, fn, cls = '', icon = '') {
     const b = document.createElement('button');
-    b.textContent = label;
-    if (cls) b.className = cls;
+    b.className = `menu-btn${cls.includes('primary') ? ' menu-btn--primary' : ''}${cls ? ` ${cls}` : ''}`;
+    b.innerHTML = `${icon ? ICON[icon] : ''}<span>${label}</span>`;
+    b.style.setProperty('--i', this.buttons.children.length);
     b.addEventListener('click', (e) => {
       e.stopPropagation();
       this._click();
@@ -57,48 +101,64 @@ export class Menu {
     return b;
   }
 
-  // ---- main menu: Character / Hero cards, then the action buttons ------------------------------
+  // ---- main menu ------------------------------------------------------------------------------------
   _click() {
     this.game.audio?.blip?.(1100);
   }
 
-  // compact card: icon + name + small subtitle; fn() cycles the selection, info() -> [name, subtitle]
-  _card(icon, kind, info, fn) {
-    const b = document.createElement('button');
-    b.className = 'card';
-    b.dataset.role = kind;
+  // loadout card: portrait + label + name + subtitle, with < > arrows (dir -1 / +1)
+  _loadoutCard(icon, kind, info, step) {
+    const card = document.createElement('div');
+    card.className = 'loadout-card';
+    card.tabIndex = 0;
+    card.dataset.role = kind;
     const paint = () => {
       const [name, subtitle] = info();
-      b.innerHTML = `<span class="card-ico">${icon}</span><span class="card-txt"><small>${kind}</small><b>${name}</b><em>${subtitle}</em></span>`;
+      card.querySelector('.lc-name').textContent = name;
+      card.querySelector('.lc-sub').textContent = subtitle;
     };
+    card.innerHTML = `<button type="button" class="lc-arrow" data-d="-1" aria-label="Previous ${kind}">${ICON.prev}</button>
+      <div class="lc-portrait">${ICON[icon]}</div>
+      <div class="lc-body"><small>${kind}</small><b class="lc-name"></b><em class="lc-sub"></em></div>
+      <button type="button" class="lc-arrow" data-d="1" aria-label="Next ${kind}">${ICON.next}</button>`;
     paint();
-    b.addEventListener('click', (e) => {
-      e.stopPropagation();
+    const go = (d) => {
       this._click();
-      fn();
+      step(d);
       paint();
-    });
-    return b;
+    };
+    for (const arrow of card.querySelectorAll('.lc-arrow'))
+      arrow.addEventListener('click', (e) => {
+        e.stopPropagation();
+        go(+arrow.dataset.d);
+      });
+    card._step = go;
+    return card;
   }
 
   _buildMainMenu() {
     const game = this.game;
     const civLook = () => game.player.civilianLook;
-    const row = document.createElement('div');
-    row.className = 'menu-cards';
-    row.append(
-      this._card('\u{1F464}', 'Character', () => [CHARACTERS.find((c) => c.id === civLook())?.name || '', 'Tap to change'], () => {
+    this._button('Garage', () => this._toggleGarage(), '', 'garage');
+    this._button(`Multiplayer${game.multiplayer.online ? ` (${game.multiplayer.playerCount})` : ''}`, () => this._toggleLobby(), '', 'globe');
+    this._button('Phone Controller', () => this._togglePhone(), '', 'phone');
+    this._button('Settings', () => this._openSettings(), '', 'gear');
+    this._button('Quit', () => this._quit(), 'quit', 'power');
+
+    const strip = document.createElement('div');
+    strip.className = 'menu-loadout';
+    strip.style.setProperty('--i', this.buttons.children.length);
+    strip.append(
+      this._loadoutCard('person', 'Character', () => [CHARACTERS.find((c) => c.id === civLook())?.name || '', 'Civilian'], (d) => {
         const ids = CHARACTERS.filter((c) => c.out !== 'hero').map((c) => c.id);
-        game.player.setLook(ids[(ids.indexOf(civLook()) + 1) % ids.length]);
+        game.player.setLook(ids[(ids.indexOf(civLook()) + d + ids.length) % ids.length]);
       }),
-      this._card('\u{1F9B8}', 'Hero', () => [game.heroes.def?.name || 'Off', game.heroes.def?.title || 'Tap to choose'], () => game.heroes.cycle()),
+      this._loadoutCard('bolt', 'Hero', () => [game.heroes.def?.name || 'Off', game.heroes.def?.title || 'No powers'], (d) => {
+        const seq = [null, ...HERO_IDS];
+        game.heroes.setHero(seq[(seq.indexOf(game.heroes.id) + d + seq.length) % seq.length]);
+      }),
     );
-    this.buttons.appendChild(row);
-    this._button('\u{1F697} Garage', () => this._toggleGarage(), 'wide');
-    this._button(`\u{1F310} Multiplayer${game.multiplayer.online ? ` (${game.multiplayer.playerCount})` : ''}`, () => this._toggleLobby(), 'wide');
-    this._button('\u{1F4F1} Phone Controller', () => this._togglePhone(), 'wide');
-    this._button('\u2699 Settings', () => this._openSettings(), 'wide');
-    this._button('Quit', () => this._quit(), 'wide quit');
+    this.buttons.appendChild(strip);
   }
 
   _openSettings() {
@@ -115,15 +175,23 @@ export class Menu {
     } else window.close();
   }
 
-  // up / down / enter / esc on the main menu
+  // W/S or up/down moves through the menu, left/right changes a focused loadout card
   _onKey(e) {
     if (!this.visible || this.loading || this.el.querySelector('.settings') || e.target?.type === 'range') return;
-    if (e.code !== 'ArrowUp' && e.code !== 'ArrowDown') return;
-    const items = [...this.buttons.querySelectorAll('button:not(:disabled)')];
+    const active = document.activeElement;
+    if (active?.classList.contains('loadout-card') && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {
+      active._step(e.code === 'ArrowRight' ? 1 : -1);
+      e.preventDefault();
+      return;
+    }
+    const up = e.code === 'ArrowUp' || e.code === 'KeyW';
+    const down = e.code === 'ArrowDown' || e.code === 'KeyS';
+    if (!up && !down) return;
+    const items = [...this.buttons.querySelectorAll('.menu-btn:not(:disabled), .loadout-card')];
     if (!items.length) return;
-    const i = items.indexOf(document.activeElement);
-    const n = e.code === 'ArrowDown' ? (i + 1) % items.length : (i <= 0 ? items.length - 1 : i - 1);
-    items[n].focus();
+    const cur = items.findIndex((x) => x === active || x.contains(active));
+    const n = down ? (cur + 1) % items.length : cur <= 0 ? items.length - 1 : cur - 1;
+    items[n].focus({ preventScroll: true });
     this._click();
     e.preventDefault();
   }
@@ -164,6 +232,7 @@ export class Menu {
         `<div class="menu-missions">${MISSIONS.map((M) => `<span class="${game.missions.completed.has(M.id) ? 'done' : ''}">${M.title}</span>`).join('')}</div>`;
     }
     this._buildMainMenu();
+    requestAnimationFrame(() => this.buttons.querySelector('.menu-btn')?.focus({ preventScroll: true }));
   }
 
   _toggleLobby() {
@@ -381,6 +450,7 @@ export class Menu {
   setLoading(on) {
     this.loading = on;
     this.el.classList.toggle('loading', on);
+    if (!on) requestAnimationFrame(() => this.buttons.querySelector('.menu-btn')?.focus({ preventScroll: true }));
     for (const b of this.buttons.querySelectorAll('button')) b.disabled = on;
     if (on) this.sub.dataset.prev = this.sub.textContent;
     this.sub.textContent = on ? 'Preparing the city…' : this.sub.dataset.prev || this.sub.textContent;
