@@ -15,7 +15,7 @@
 
 /* screen: left gradient + vignette + film grain, menu column on the left */
 #menu {
-  justify-content: flex-start; align-items: stretch; font-family: var(--am-font); pointer-events: none;
+  justify-content: flex-start; align-items: stretch; font-family: var(--am-font); pointer-events: auto; cursor: default; /* the whole menu screen takes clicks: no mouse capture while in the menu */
   background:
     linear-gradient(90deg, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.6) 26%, rgba(0, 0, 0, 0) 56%),
     radial-gradient(ellipse at 60% 50%, rgba(0, 0, 0, 0) 52%, rgba(0, 0, 0, 0.6) 100%);
