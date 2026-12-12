@@ -136,3 +136,25 @@
 @media (min-width: 900px) {
   .menu-loadout { position: fixed; right: 2.5vw; bottom: calc(2.2vh + 30px); width: 320px; margin: 0; z-index: 2; }
 }
+
+/* ===== logo: crisp wordmark, column width, live-text tagline ===== */
+.menu-logo-wrap { --logo-mask: url('/logo-text.png'); position: relative; width: 100%; margin: 0 0 28px; animation: amLogoIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.menu-logo-wrap::before { /* soft dark pad so the logo separates from rain / signage */
+  content: ''; position: absolute; left: -10%; top: -45%; width: 120%; height: 190%; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse at 40% 50%, rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0) 70%);
+}
+.menu-logo-wrap::after { /* very slow shine sweep, every ~8 s */
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 56%; pointer-events: none; overflow: hidden;
+  -webkit-mask-image: var(--logo-mask); mask-image: var(--logo-mask); -webkit-mask-size: 100% auto; mask-size: 100% auto; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  background: linear-gradient(100deg, transparent 40%, rgba(255, 255, 255, 0.7) 50%, transparent 60%) no-repeat; background-size: 250% 100%;
+  animation: amLogoShine 8s ease-in-out 2s infinite;
+}
+@keyframes amLogoIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes amLogoShine { 0% { background-position: 130% 0; } 28%, 100% { background-position: -30% 0; } }
+.menu-logo-img {
+  display: block; width: 100%; max-width: none; height: auto; max-height: none; margin: 0; object-fit: contain; object-position: left center; image-rendering: auto;
+  filter: drop-shadow(0 0 12px rgba(240, 185, 58, 0.35)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.8)); animation: none;
+}
+.menu-tagline { margin-top: 12px; font: 500 12px var(--am-font); letter-spacing: 4px; text-transform: uppercase; color: rgba(255, 255, 255, 0.7); }
+.menu-tagline::before { content: ''; display: block; width: 40px; height: 2px; margin-bottom: 9px; background: var(--am-accent); }
+@media (prefers-reduced-motion: reduce) { .menu-logo-wrap, .menu-logo-wrap::after { animation: none; } .menu-logo-wrap::after { display: none; } }

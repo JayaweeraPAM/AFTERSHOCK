@@ -44,7 +44,7 @@ export class Menu {
     el.id = 'menu';
     el.innerHTML = `
       <div class="menu-panel">
-        <img class="menu-logo-img" src="/logo.png" alt="AFTERSHOCK" draggable="false">
+        <div class="menu-logo-wrap"><img class="menu-logo-img" src="/logo-text.png" alt="AFTERSHOCK" draggable="false"><div class="menu-tagline">An open-world crime sandbox</div></div>
         <div class="menu-sub"></div>
         <div class="menu-buttons"></div>
         <div class="menu-info"></div>
