@@ -28,7 +28,7 @@ export const CHARACTERS = [
     ['female_party_01', 'Jade', 1.68, 'night'], ['female_party_02', 'Roxy', 1.7, 'night'],
     ['business_male_02', 'Daniel', 1.8, 'day'], ['business_male_05', 'Victor', 1.83, 'day'],
     ['business_female_01', 'Claire', 1.68, 'day'], ['business_female_03', 'Helen', 1.66, 'day'],
-    ['sports_male_01', 'Jay', 1.8, 'day'], ['sports_female_01', 'Kim', 1.67, 'day'],
+    // (sports_male_01 / sports_female_01 are swimwear: kept only as bodies for the Arachnix / Voltline hero suits)
     ['chef_female_01', 'Rosa', 1.65, 'night'], ['delivery_male_01', 'Sam', 1.78, 'any'],
     ['medical_female_01', 'Dr. Lee', 1.66, 'day'], ['construction_male_01', 'Mike', 1.82, 'day'],
   ].map(([id, name, height, out]) => ({ id, name, file: `${id}.glb`, height, out })),
