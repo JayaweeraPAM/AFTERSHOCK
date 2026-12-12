@@ -226,7 +226,7 @@ body { font-family: 'Segoe UI', system-ui, sans-serif; color: #fff; user-select:
 .g-colors { display: flex; gap: 5px; flex-wrap: wrap; }
 .g-colors span { width: 20px; height: 20px; border-radius: 50%; cursor: pointer; border: 2px solid rgba(255,255,255,.25); }
 .g-colors span.on { border-color: #fff; }
-.menu-logo-img { display: block; width: 440px; max-width: 92vw; margin: 0 auto -10px; max-height: 26vh; object-fit: contain; filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.7)); pointer-events: none; user-select: none; }
+.menu-logo-img { display: block; width: 100%; max-width: 100%; margin: 0 auto -10px; max-height: 26vh; object-fit: contain; filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.7)); pointer-events: none; user-select: none; }
 #menu.title:not(.loading) .menu-sub { display: none; } /* the logo already carries the tagline */
 
 /* ===== main menu: single column + settings page ===== */
@@ -282,3 +282,16 @@ body { font-family: 'Segoe UI', system-ui, sans-serif; color: #fff; user-select:
 .st-controls b { color: #f0b93a; }
 @media (max-width: 640px) { .st-body { flex-direction: column; } .st-tabs { flex-direction: row; width: auto; overflow-x: auto; border-right: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.1); } .st-tabs button { white-space: nowrap; } }
 @media (prefers-reduced-motion: reduce) { .menu-panel, .settings, .st-card, .st-content.in { transition: none; animation: none; } }
+
+/* fit short windows: spacing, buttons and logo scale with the viewport height */
+.menu-panel { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; box-sizing: border-box; }
+.menu-logo-img { max-height: clamp(70px, 19vh, 200px); }
+.menu-sub { margin: 2px 0 clamp(6px, 1.6vh, 18px); }
+.menu-buttons { gap: clamp(5px, 1.1vh, 10px); }
+.menu-buttons button { padding-top: clamp(7px, 1.3vh, 12px); padding-bottom: clamp(7px, 1.3vh, 12px); }
+.menu-buttons button.primary { padding-top: clamp(10px, 1.8vh, 16px); padding-bottom: clamp(10px, 1.8vh, 16px); }
+.menu-buttons .card { padding-top: clamp(6px, 1vh, 10px); padding-bottom: clamp(6px, 1vh, 10px); }
+.card-txt em { white-space: normal; font-size: 10.5px; }
+.menu-info { margin-top: clamp(6px, 1.4vh, 16px); line-height: 1.4; }
+.menu-missions { gap: 4px; }
+.menu-missions span { font-size: 11px; padding: 1px 7px; }
