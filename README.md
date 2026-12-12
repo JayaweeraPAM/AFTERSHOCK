@@ -1,7 +1,7 @@
 # Aftershock
 
 An original open-world crime sandbox for the browser, built with **Three.js** + **cannon-es** + **Vite** (vanilla JS).
-All geometry is procedural primitives — no external assets.
+Characters, vehicles, music and sound effects are third-party assets used under their own licences (see `THIRD_PARTY_NOTICES.md`).
 
 ## Run
 
@@ -182,3 +182,7 @@ See [TODO.md](TODO.md) for the roadmap, file layout and stubbed features.
 ## Debugging
 
 `window.game` exposes the running `Game` instance in the browser console.
+
+## Licence & credits
+
+Source code: MIT (`LICENSE`). Third-party assets: `THIRD_PARTY_NOTICES.md`. Contributors: `CONTRIBUTORS.md`.

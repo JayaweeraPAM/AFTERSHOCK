@@ -6,7 +6,6 @@ originals kept in `assets-src/`. Rebuild with `npm run characters` (tools/optimi
 | File | Source | Origin |
 |---|---|---|
 | soldier.glb  | Soldier.glb        | Mixamo character + Idle/Walk/Run motion capture |
-| michelle.glb | Michelle.glb       | Mixamo character |
 | rpm.glb      | readyplayer.me.glb | Ready Player Me avatar |
 
 Mixamo assets are royalty-free for use in games (Adobe Mixamo terms). Check the Ready Player Me terms
