@@ -11,17 +11,36 @@ import { realtimeBase, formatCode } from '../net/realtime.js';
 const MAX_TILT = 45; // degrees of phone rotation for full lock
 const DEADZONE = 2.5;
 
+// ---- 28px line icons (stroke = currentColor) ----------------------------------------------------
+const I = (d) => `<svg class="gi" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICO = {
+  bolt: I('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'),
+  target: I('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'),
+  storm: I('<path d="M7 16a4 4 0 0 1 .5-7.9A5.5 5.5 0 0 1 18 9a3.5 3.5 0 0 1-.5 7"/><path d="m12 11-2.5 4.5h3L11 20"/>'),
+  hand: I('<path d="M8 12V5a1.5 1.5 0 0 1 3 0v6M11 11V3.5a1.5 1.5 0 0 1 3 0V11M14 11V5a1.5 1.5 0 0 1 3 0v8c0 4-2.5 7-6 7-3 0-4.5-2-6-5l-1-2a1.5 1.5 0 0 1 2.5-1.5L8 14"/>'),
+  up: I('<path d="M12 20V5M5 11l7-7 7 7"/>'),
+  down: I('<path d="M12 4v15M5 13l7 7 7-7"/>'),
+  fly: I('<path d="M2 14c4 0 6-2 10-6 4 4 6 6 10 6M8 20l4-8 4 8"/>'),
+  boost: I('<path d="m6 17 6-6 6 6M6 11l6-6 6 6"/>'),
+  car: I('<path d="M3 15v-3l2-5h14l2 5v3zM3 15v3h3v-3M18 15v3h3v-3"/><circle cx="7.5" cy="12.5" r=".6"/><circle cx="16.5" cy="12.5" r=".6"/>'),
+  center: I('<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'),
+  tilt: I('<rect x="6" y="3" width="12" height="18" rx="2" transform="rotate(20 12 12)"/>'),
+  full: I('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
+  gear: I('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'),
+  power: I('<path d="M12 3v9"/><path d="M17.7 6.3a8 8 0 1 1-11.4 0"/>'),
+};
+
 const root = document.getElementById('pad');
 root.innerHTML = `
   <div class="top">
-    <span class="pill bad" id="status">OFFLINE</span>
-    <span class="pill" id="code">----</span>
+    <div class="conn"><i class="dot"></i><span class="pill bad" id="status">OFFLINE</span><span class="pill code" id="code">----</span><span class="dev" id="dev"></span></div>
     <span class="spacer"></span>
     <span class="speed" id="speed"></span>
-    <button class="tbtn" id="center">CENTER</button>
-    <button class="tbtn on" id="tilt">TILT</button>
-    <button class="tbtn" id="full">⛶</button>
-    <button class="tbtn exit-app" id="exitApp">EXIT</button>
+    <button class="tbtn ibtn" id="center" aria-label="Center steering" title="Center">${ICO.center}</button>
+    <button class="tbtn ibtn on" id="tilt" aria-label="Tilt steering" title="Tilt">${ICO.tilt}<span class="tl">TILT</span></button>
+    <button class="tbtn ibtn" id="full" aria-label="Fullscreen" title="Fullscreen">${ICO.full}</button>
+    <button class="tbtn ibtn" id="gear" aria-label="Controller settings" title="Settings">${ICO.gear}</button>
+    <button class="tbtn ibtn exit-app" id="exitApp" aria-label="Hold to exit" title="Hold to exit">${ICO.power}<i class="hold"></i></button>
   </div>
   <div id="car">
     <div class="btn brake" data-hold="brake"><span class="ico">▼</span>BRAKE</div>
@@ -72,19 +91,29 @@ root.innerHTML = `
     <div class="hull" id="hull">HULL 100%</div>
   </div>
   <div id="hero" class="hidden">
-    <div class="look" id="hlook"><span class="look-hint">DRAG TO LOOK / AIM</span></div>
-    <div class="stick" id="hstick"><div class="knob" id="hknob"></div><span class="stick-hint">MOVE</span></div>
-    <div class="hname" id="hname">HERO</div>
-    <div class="henergy" id="henergy"><div id="henergyFill"></div></div>
-    <div class="btn round hatk" data-hold="Mouse0"><span class="ico">✸</span><span class="lbl" data-l="atk">ATTACK</span></div>
-    <div class="btn round hpow" data-hold="Mouse2"><span class="ico">◉</span><span class="lbl" data-l="pow">POWER</span></div>
-    <div class="btn hspec" data-press="KeyQ"><span class="ico">✦</span><span class="lbl" data-l="spec">SPECIAL</span></div>
-    <div class="btn hgrab" data-press="KeyE"><span class="ico">✋</span><span class="lbl" data-l="grab">GRAB</span></div>
-    <div class="btn hup" data-hold="Space"><span class="ico">⤒</span><span class="lbl" data-l="up">UP</span></div>
-    <div class="btn hdown" data-hold="KeyC"><span class="ico">⤓</span><span class="lbl" data-l="down">DOWN</span></div>
-    <div class="btn hfly" data-press="KeyX"><span class="ico">✈</span><span class="lbl" data-l="fly">FLY</span></div>
-    <div class="btn hboost" data-toggle="ShiftLeft"><span class="ico">»</span>BOOST</div>
-    <div class="btn henter" data-press="KeyF"><span class="ico">⇲</span>CAR</div>
+    <div class="look" id="hlook"><span class="look-hint" id="hHint">DRAG TO LOOK / AIM</span></div>
+    <div class="move-zone" id="hmove"></div>
+    <div class="stick idle" id="hstick"><div class="knob" id="hknob"></div></div>
+    <div class="hud" id="hhud">
+      <div class="hname" id="hname">HERO</div>
+      <div class="henergy" id="henergy"><div class="bar"><div id="henergyFill"></div></div><b id="hpct">100%</b></div>
+    </div>
+    <div class="btn hb hatk atk" data-hold="Mouse0">${ICO.bolt}<span class="lbl" data-l="atk">ATTACK</span><i class="cd"></i><b class="cdn"></b></div>
+    <div class="btn hb hpow util" data-hold="Mouse2">${ICO.target}<span class="lbl" data-l="pow">POWER</span><i class="cd"></i><b class="cdn"></b></div>
+    <div class="btn hb hdown atk" data-hold="KeyC">${ICO.down}<span class="lbl" data-l="down">DOWN</span><i class="cd"></i><b class="cdn"></b></div>
+    <div class="btn hb hup mv" data-hold="Space">${ICO.up}<span class="lbl" data-l="up">UP</span><i class="cd"></i><b class="cdn"></b></div>
+    <div class="btn hb hspec atk" data-press="KeyQ">${ICO.storm}<span class="lbl" data-l="spec">SPECIAL</span><i class="cd"></i><b class="cdn"></b></div>
+    <div class="btn hb henter util" data-press="KeyF">${ICO.car}<span class="lbl" data-l="enter">CAR</span><i class="cd"></i><b class="cdn"></b></div>
+    <div class="btn hb hboost mv" data-toggle="ShiftLeft">${ICO.boost}<span class="lbl" data-l="boost">BOOST</span><i class="cd"></i><b class="cdn"></b></div>
+    <div class="btn hb hfly mv" data-press="KeyX">${ICO.fly}<span class="lbl" data-l="fly">FLY</span><i class="cd"></i><b class="cdn"></b></div>
+    <div class="btn hb hgrab util" data-press="KeyE">${ICO.hand}<span class="lbl" data-l="grab">GRAB</span><i class="cd"></i><b class="cdn"></b></div>
+  </div>
+  <div class="overlay hidden" id="padOv">
+    <h1>CONTROLLER</h1>
+    <label class="sl">Button size <b id="bsV"></b><input type="range" id="bsIn" min="80" max="130" step="5"></label>
+    <button id="editBtn">EDIT LAYOUT</button>
+    <button id="resetBtn">RESET LAYOUT</button>
+    <button id="padClose">DONE</button>
   </div>
   <div class="overlay hidden" id="setOv">
     <h1>TANK CONTROLS</h1>
@@ -147,6 +176,13 @@ function setStatus(text, ok) {
   const s = $('#status');
   s.textContent = text;
   s.className = `pill ${ok ? 'ok' : 'bad'}`;
+  root.querySelector('.conn').classList.toggle('on', !!ok);
+}
+// short device name (Android model / iPhone) for the status pill
+{
+  const ua = navigator.userAgent;
+  const m = ua.match(/Android [\d.]+; ([^;)]+?)(?: Build|\))/);
+  $('#dev').textContent = m ? m[1].trim() : /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : '';
 }
 
 function connect() {
@@ -199,6 +235,12 @@ function setMode(m) {
   $('#foot').classList.toggle('hidden', m !== 'foot');
   $('#tank').classList.toggle('hidden', m !== 'tank');
   $('#hero').classList.toggle('hidden', m !== 'hero');
+  if (m === 'hero') {
+    // "drag to look" hint: first 5 seconds only
+    $('#hHint').classList.remove('fade');
+    clearTimeout(hintT);
+    hintT = setTimeout(() => $('#hHint').classList.add('fade'), 5000);
+  }
   stick = { x: 0, y: 0 };
   // release anything held when switching
   held.clear();
@@ -313,7 +355,7 @@ function onMotion(e) {
 function setTilt(on) {
   tiltOn = on && motionOK;
   $('#tilt').classList.toggle('on', tiltOn);
-  $('#tilt').textContent = tiltOn ? (gyroSeen ? 'GYRO' : 'TILT') : 'TOUCH';
+  $('#tilt .tl').textContent = tiltOn ? (gyroSeen ? 'GYRO' : 'TILT') : 'TOUCH';
   $('#wheelHint').textContent = tiltOn ? 'TURN THE PHONE TO STEER' : 'DRAG WHEEL TO STEER';
 }
 let userPickedTouch = false;
@@ -374,8 +416,9 @@ for (const el of root.querySelectorAll('.btn')) {
       /* synthetic events */
     }
     el.classList.add('down');
-    navigator.vibrate?.(12);
+    navigator.vibrate?.(10);
     if (hold) held.add(hold);
+    if (el.dataset.cd) startCooldown(el, +el.dataset.cd);
     if (press) send({ t: 'p', code: press });
     if (toggle) {
       if (toggled.has(toggle)) toggled.delete(toggle);
@@ -446,7 +489,6 @@ function makeStick(base, knob) {
 }
 makeStick($('#stick'), $('#knob'));
 makeStick($('#tstick'), $('#tknob'));
-makeStick($('#hstick'), $('#hknob'));
 
 // look pad: the whole free screen area (buttons sit on top of it). Uses coalesced pointer
 // samples for every finger movement -> smooth camera, any number of simultaneous fingers.
@@ -477,11 +519,11 @@ makeLook($('#look'), () => 2.0);
 makeLook($('#tlook'), () => 1.6 * tset.turret);
 makeLook($('#hlook'), () => 2.0);
 
-// superhero layout: button labels per hero (Aegis / Arachnix / Voltline), energy bar
+// superhero layout: button labels per hero (Aegis / Arachnix / Voltline), cooldown estimates (s), energy bar
 const HERO_LABELS = {
-  aegis: { name: 'AEGIS', atk: 'PUNCH / THROW', pow: 'HEAT VISION', spec: 'SLAM', grab: 'GRAB CAR', up: 'UP', down: 'DOWN', fly: 'FLY / LAND' },
-  tether: { name: 'ARACHNIX', atk: 'WEB / COMBO', pow: 'SWING', spec: 'WEB-ZIP', grab: 'PULL', up: 'JUMP / SWING', down: 'DIVE KICK', fly: null },
-  voltline: { name: 'VOLTLINE', atk: 'LIGHTNING', pow: 'CHARGE', spec: 'STORM', grab: null, up: 'JUMP / FLY', down: 'SHOCKWAVE', fly: null },
+  aegis: { name: 'AEGIS', atk: 'PUNCH', pow: 'HEAT VISION', spec: 'SLAM', grab: 'GRAB CAR', up: 'UP', down: 'DOWN', fly: 'FLY / LAND', enter: 'CAR', boost: 'BOOST', cd: { spec: 1.2 }, dmv: true },
+  tether: { name: 'ARACHNIX', atk: 'WEB', pow: 'SWING', spec: 'ZIP', grab: 'PULL', up: 'JUMP', down: 'DIVE KICK', fly: null, enter: 'CAR', boost: 'BOOST', cd: { spec: 0.9, down: 0.8, grab: 0.6 } },
+  voltline: { name: 'VOLTLINE', atk: 'LIGHTNING', pow: 'CHARGE', spec: 'STORM', grab: null, up: 'JUMP / FLY', down: 'SHOCKWAVE', fly: null, enter: 'CAR', boost: 'BOOST', cd: { spec: 5, down: 1.4 } },
 };
 let heroId = null;
 function setHero(msg) {
@@ -490,12 +532,194 @@ function setHero(msg) {
     const L = HERO_LABELS[heroId] || HERO_LABELS.aegis;
     $('#hname').textContent = L.name;
     for (const el of root.querySelectorAll('#hero .lbl')) el.textContent = L[el.dataset.l] || '';
+    for (const k of ['spec', 'down', 'grab']) {
+      const b = $(`#hero .h${k === 'spec' ? 'spec' : k === 'down' ? 'down' : 'grab'}`);
+      if (L.cd?.[k]) b.dataset.cd = L.cd[k];
+      else delete b.dataset.cd;
+    }
     $('#hero .hgrab').classList.toggle('hidden', !L.grab);
     $('#hero .hfly').classList.toggle('hidden', !L.fly);
+    $('#hero .hdown').classList.toggle('mv', !!L.dmv);
+    $('#hero .hdown').classList.toggle('atk', !L.dmv);
     $('#henergy').classList.toggle('hidden', heroId !== 'voltline');
   }
-  $('#henergyFill').style.width = `${Math.round((msg.energy ?? 1) * 100)}%`;
+  const e = Math.round((msg.energy ?? 1) * 100);
+  $('#henergyFill').style.width = `${e}%`;
+  $('#hpct').textContent = `${e}%`;
+  $('#henergy').classList.toggle('low', e < 20);
+  // no energy: JUMP / FLY is unavailable (Voltline flight)
+  $('#hero .hup').classList.toggle('off', heroId === 'voltline' && e < 15 && msg.heroMode !== 'fly');
   $('#hero').dataset.hm = msg.heroMode || 'ground';
+}
+
+// circular cooldown overlay (conic gradient) + remaining seconds
+const cooling = new Set();
+function startCooldown(el, secs) {
+  el._cd = { end: performance.now() + secs * 1000, total: secs * 1000 };
+  cooling.add(el);
+  if (cooling.size === 1) requestAnimationFrame(tickCooldowns);
+}
+function tickCooldowns() {
+  const now = performance.now();
+  for (const el of cooling) {
+    const left = el._cd.end - now;
+    if (left <= 0) {
+      el.style.setProperty('--cd', '0deg');
+      el.querySelector('.cdn').textContent = '';
+      el.classList.remove('cooling');
+      cooling.delete(el);
+      continue;
+    }
+    el.classList.add('cooling');
+    el.style.setProperty('--cd', `${(left / el._cd.total) * 360}deg`);
+    el.querySelector('.cdn').textContent = left >= 950 ? String(Math.ceil(left / 1000)) : '';
+  }
+  if (cooling.size) requestAnimationFrame(tickCooldowns);
+}
+
+// look hint: shown for the first 5 s of the hero layout, then fades
+let hintT = 0;
+
+// dynamic joystick: the base appears where the left thumb lands, fades to 30% when idle, 8% dead zone
+{
+  const zone = $('#hmove');
+  const base = $('#hstick');
+  const knob = $('#hknob');
+  let id = null;
+  let cx = 0;
+  let cy = 0;
+  const move = (e) => {
+    const r = base.getBoundingClientRect();
+    const rad = r.width / 2;
+    let x = (e.clientX - cx) / rad;
+    let y = (e.clientY - cy) / rad;
+    const len = Math.hypot(x, y);
+    if (len > 1) {
+      x /= len;
+      y /= len;
+    }
+    const mag = Math.hypot(x, y);
+    knob.style.transform = `translate(${x * 75}%, ${y * 75}%)`;
+    if (mag < 0.08) stick = { x: 0, y: 0 };
+    else stick = { x, y: -y };
+  };
+  zone.addEventListener('pointerdown', (e) => {
+    if (id !== null) return;
+    id = e.pointerId;
+    capture(zone, e.pointerId);
+    const z = zone.getBoundingClientRect();
+    const rad = base.offsetWidth / 2;
+    cx = Math.min(Math.max(e.clientX, z.left + rad), z.right - rad);
+    cy = Math.min(Math.max(e.clientY, z.top + rad), z.bottom - rad);
+    base.style.left = `${cx - rad}px`;
+    base.style.top = `${cy - rad}px`;
+    base.style.bottom = 'auto';
+    base.classList.remove('idle');
+    move(e);
+  });
+  zone.addEventListener('pointermove', (e) => {
+    if (e.pointerId === id) move(e);
+  });
+  const end = (e) => {
+    if (e.pointerId !== id) return;
+    id = null;
+    stick = { x: 0, y: 0 };
+    knob.style.transform = '';
+    base.classList.add('idle');
+    base.style.left = base.style.top = base.style.bottom = ''; // back to the default spot
+  };
+  zone.addEventListener('pointerup', end);
+  zone.addEventListener('pointercancel', end);
+  zone.addEventListener('lostpointercapture', end);
+}
+
+// controller settings: button size + edit layout (drag buttons, saved on the phone)
+const padSet = { scale: 100, pos: {}, ...JSON.parse(localStorage.getItem('aftershock.pad') || '{}') };
+const heroBtns = () => [...root.querySelectorAll('#hero .btn')];
+const keyOf = (el) => [...el.classList].find((c) => /^h[a-z]+$/.test(c) && c !== 'hb');
+function applyPad() {
+  root.style.setProperty('--bs', padSet.scale / 100);
+  for (const el of heroBtns()) {
+    const p = padSet.pos[keyOf(el)];
+    el.style.translate = p ? `${p[0]}px ${p[1]}px` : '';
+  }
+  $('#bsIn').value = padSet.scale;
+  $('#bsV').textContent = `${padSet.scale}%`;
+}
+const savePad = () => localStorage.setItem('aftershock.pad', JSON.stringify(padSet));
+applyPad();
+$('#gear').addEventListener('click', () => $('#padOv').classList.remove('hidden'));
+$('#bsIn').addEventListener('input', (e) => {
+  padSet.scale = +e.target.value;
+  applyPad();
+});
+$('#editBtn').addEventListener('click', () => {
+  document.body.classList.toggle('editing');
+  $('#editBtn').textContent = document.body.classList.contains('editing') ? 'STOP EDITING' : 'EDIT LAYOUT';
+  if (document.body.classList.contains('editing')) $('#padOv').classList.add('hidden');
+});
+$('#resetBtn').addEventListener('click', () => {
+  padSet.scale = 100;
+  padSet.pos = {};
+  applyPad();
+  savePad();
+});
+$('#padClose').addEventListener('click', () => {
+  $('#padOv').classList.add('hidden');
+  savePad();
+});
+// editing: dragging a hero button moves it (capture phase: the normal press handler never fires)
+for (const el of heroBtns()) {
+  let sx = 0;
+  let sy = 0;
+  let o = [0, 0];
+  let id = null;
+  el.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (!document.body.classList.contains('editing')) return;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      id = e.pointerId;
+      capture(el, id);
+      sx = e.clientX;
+      sy = e.clientY;
+      o = padSet.pos[keyOf(el)] || [0, 0];
+    },
+    true,
+  );
+  el.addEventListener('pointermove', (e) => {
+    if (id !== e.pointerId || !document.body.classList.contains('editing')) return;
+    padSet.pos[keyOf(el)] = [Math.round(o[0] + e.clientX - sx), Math.round(o[1] + e.clientY - sy)];
+    applyPad();
+  });
+  const end = (e) => {
+    if (e.pointerId !== id) return;
+    id = null;
+    savePad();
+  };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+}
+
+// EXIT (Android app): long-press 600 ms
+{
+  const b = $('#exitApp');
+  let t = null;
+  const stop = () => {
+    clearTimeout(t);
+    b.classList.remove('holding');
+  };
+  b.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    b.classList.add('holding');
+    t = setTimeout(() => {
+      stop();
+      navigator.vibrate?.(30);
+      window.AftershockApp?.exit?.();
+    }, 600);
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, stop);
 }
 
 // gun elevation slider: relative drag (fine control); the thumb shows the elevation band.
@@ -643,8 +867,6 @@ window.__padKey = (key, down) => {
   }
 };
 document.documentElement.classList.toggle('in-app', /StreetlineApp/.test(navigator.userAgent));
-// EXIT button (app only): closes the Android app
-$('#exitApp').addEventListener('click', () => window.AftershockApp?.exit?.());
 
 // debug/testing hook (read-only)
 window.__pad = {

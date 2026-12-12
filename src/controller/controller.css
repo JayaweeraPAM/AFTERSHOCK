@@ -144,40 +144,106 @@ html, body {
 #setOv input[type='range'] { width: 220px; }
 #setOv input[type='checkbox'] { width: 24px; height: 24px; }
 
-/* superhero layout */
-#hero .look { position: absolute; left: 40vw; right: 0; top: 50px; bottom: 0; }
-#hero .look-hint { position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%); font-size: 11px; letter-spacing: 0.2em; opacity: 0.3; white-space: nowrap; }
-#hero .stick {
-  position: absolute; left: max(24px, env(safe-area-inset-left)); bottom: 24px; width: 40vh; height: 40vh; border-radius: 50%;
-  background: rgba(95, 216, 255, 0.05); border: 1.5px solid rgba(95, 216, 255, 0.3);
-}
-#hero .knob {
-  position: absolute; left: 50%; top: 50%; width: 40%; height: 40%; margin: -20% 0 0 -20%; border-radius: 50%;
-  background: rgba(95, 216, 255, 0.4); border: 2px solid #5fd8ff;
-}
-#hero .stick-hint { position: absolute; left: 50%; top: -22px; transform: translateX(-50%); font-size: 11px; letter-spacing: 0.2em; opacity: 0.5; }
-#hero .hname { position: absolute; top: 52px; left: max(18px, env(safe-area-inset-left)); font-weight: 900; font-size: 16px; letter-spacing: 0.14em; color: #ffd27a; }
-#hero .henergy { position: absolute; top: 76px; left: max(18px, env(safe-area-inset-left)); width: 30vw; height: 6px; background: rgba(255, 255, 255, 0.12); border-radius: 3px; overflow: hidden; }
-#hero .henergy.hidden, #hero .btn.hidden { display: none; }
-#hero #henergyFill { height: 100%; width: 100%; background: #5fd8ff; }
-#hero .btn .lbl { display: block; font-size: 10px; line-height: 1.1; }
-#hero .hatk { right: max(24px, env(safe-area-inset-right)); bottom: 24px; width: 24vh; height: 24vh; border-color: rgba(255, 120, 80, 0.6); }
-#hero .hatk.down { background: rgba(255, 110, 60, 0.4); }
-#hero .hpow { right: calc(max(24px, env(safe-area-inset-right)) + 26vh); bottom: 18px; width: 18vh; height: 18vh; border-color: rgba(95, 216, 255, 0.6); }
-#hero .hpow.down { background: rgba(95, 216, 255, 0.35); }
-#hero .hup { right: max(24px, env(safe-area-inset-right)); bottom: calc(24vh + 36px); width: 17vh; height: 14vh; }
-#hero .hdown { right: calc(max(24px, env(safe-area-inset-right)) + 19vh); bottom: calc(18vh + 30px); width: 17vh; height: 14vh; }
-#hero .hspec { right: max(24px, env(safe-area-inset-right)); bottom: calc(38vh + 46px); width: 17vh; height: 13vh; }
-#hero .hgrab { right: calc(max(24px, env(safe-area-inset-right)) + 19vh); bottom: calc(32vh + 40px); width: 17vh; height: 13vh; }
-#hero .hfly { left: calc(max(24px, env(safe-area-inset-left)) + 40vh + 16px); bottom: 24px; width: 16vh; height: 13vh; border-color: rgba(255, 210, 122, 0.6); }
-#hero .hboost { left: calc(max(24px, env(safe-area-inset-left)) + 40vh + 16px); bottom: calc(13vh + 34px); width: 16vh; height: 13vh; }
-#hero .henter { right: calc(max(24px, env(safe-area-inset-right)) + 38vh); bottom: calc(38vh + 46px); width: 14vh; height: 11vh; }
-
 /* pairing code entry (internet play) */
 .code-row.hidden { display: none; }
 .code-row input { font: 900 28px/1 system-ui, sans-serif; letter-spacing: 0.25em; text-align: center; text-transform: uppercase;
   width: 12ch; padding: 10px 8px; margin: 8px 0; border-radius: 10px; border: 2px solid #ffb030; background: #0d1020; color: #fff; }
 .code-row .code-hint { font-size: 12px; opacity: 0.75; }
 
-.exit-app { display: none; color: #ff7a5c; border-color: rgba(255, 122, 92, 0.5); }
-.in-app .exit-app { display: inline-block; }
+
+/* ===================================================================================================
+   AFTERSHOCK controller redesign: palette, top bar, HUD, glass action buttons, dynamic stick
+   =================================================================================================== */
+:root {
+  --bg: #0a0c14; --cyan: #4fd1ff; --orange: #ff7a45; --yellow: #f0b93a; --green: #3ddc84;
+  --glass: rgba(20, 24, 36, 0.55); --glass-line: rgba(255, 255, 255, 0.12); --gap: 12px;
+}
+html, body { background: var(--bg); -webkit-touch-callout: none; overscroll-behavior: none; }
+#pad::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.45) 100%); z-index: 0; }
+#pad { --bs: 1; --mL: max(14px, env(safe-area-inset-left)); --mR: max(14px, env(safe-area-inset-right)); --mB: max(14px, env(safe-area-inset-bottom)); }
+
+/* ---- top bar ---- */
+.top { height: 48px; padding: 4px var(--mR) 4px var(--mL); gap: 8px; }
+.conn { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.conn .dot { width: 8px; height: 8px; border-radius: 50%; background: #ff5577; box-shadow: 0 0 6px #ff5577; flex: none; }
+.conn.on .dot { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.conn .pill { padding: 2px 8px; font-size: 10px; font-weight: 600; letter-spacing: 0.1em; color: rgba(255, 255, 255, 0.6); background: transparent; border-color: transparent; }
+.conn .pill.code { opacity: 0.6; }
+.conn .dev { font-size: 10px; letter-spacing: 0.08em; color: rgba(255, 255, 255, 0.4); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 22vw; }
+.tbtn.ibtn { position: relative; width: 40px; height: 40px; padding: 0; display: grid; place-items: center; border-radius: 10px; background: var(--glass); border: 1.5px solid var(--glass-line);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: transform 60ms, background-color 120ms, border-color 120ms; }
+.tbtn.ibtn .gi { width: 20px; height: 20px; }
+.tbtn.ibtn .tl { position: absolute; bottom: 1px; left: 0; right: 0; text-align: center; font: 600 7px/1 system-ui; letter-spacing: 0.08em; opacity: 0.7; }
+.tbtn.ibtn:active { transform: scale(0.92); }
+.tbtn.ibtn.on { background: rgba(79, 209, 255, 0.18); border-color: var(--cyan); color: var(--cyan); }
+.exit-app { display: none !important; margin-left: 14px; color: #ff7a5c; border-color: rgba(255, 122, 92, 0.5); overflow: hidden; }
+.in-app .exit-app { display: grid !important; }
+.exit-app .hold { position: absolute; left: 0; bottom: 0; height: 100%; width: 0; background: rgba(255, 122, 92, 0.4); pointer-events: none; }
+.exit-app.holding .hold { width: 100%; transition: width 600ms linear; }
+
+/* ---- hero layout: thumb zones ---- */
+#hero { --s1: calc(clamp(72px, 26vh, 96px) * var(--bs)); --s2: calc(clamp(54px, 20vh, 72px) * var(--bs)); --s3: calc(clamp(48px, 17.5vh, 64px) * var(--bs));
+  --sb: calc(clamp(46px, 15.5vh, 56px) * var(--bs)); --stick: clamp(120px, 50vh, 180px); --g: var(--gap); }
+#hero .look { position: absolute; left: 0; right: 0; top: 48px; bottom: 0; z-index: 1; }
+#hero .look-hint { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); font: 600 11px system-ui; letter-spacing: 0.22em; color: rgba(255, 255, 255, 0.55);
+  padding: 4px 12px; border-radius: 14px; background: rgba(10, 12, 20, 0.4); white-space: nowrap; transition: opacity 0.8s; pointer-events: none; }
+#hero .look-hint.fade { opacity: 0; }
+#hero .move-zone { position: absolute; left: 0; top: 48px; bottom: 0; width: 46vw; z-index: 2; }
+#hero .stick { position: absolute; left: var(--mL); bottom: var(--mB); width: var(--stick); height: var(--stick); z-index: 2; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(79, 209, 255, 0.1), rgba(79, 209, 255, 0.03)); border: 1.5px solid rgba(79, 209, 255, 0.35); transition: opacity 0.2s; }
+#hero .stick.idle { opacity: 0.3; }
+#hero .knob { position: absolute; left: 50%; top: 50%; width: 42%; height: 42%; margin: -21% 0 0 -21%; border-radius: 50%; background: rgba(79, 209, 255, 0.45); border: 2px solid var(--cyan); box-shadow: 0 0 14px rgba(79, 209, 255, 0.4); }
+
+/* HUD under the status pill */
+#hero .hud { position: absolute; left: var(--mL); top: 50px; z-index: 3; width: min(230px, 38vw); pointer-events: none; }
+#hero .hname { font: 700 11px system-ui; letter-spacing: 0.22em; color: rgba(255, 255, 255, 0.5); text-transform: uppercase; }
+#hero .henergy { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
+#hero .henergy.hidden { display: none; }
+#hero .henergy .bar { flex: 1; height: 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+#hero #henergyFill { height: 100%; width: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--cyan), #2f6bff); transition: width 0.25s ease; }
+#hero .henergy b { font: 700 11px system-ui; color: var(--cyan); min-width: 34px; text-align: right; }
+#hero .henergy.low #henergyFill { background: var(--orange); animation: padFlash 0.7s ease-in-out infinite alternate; }
+#hero .henergy.low b { color: var(--orange); }
+@keyframes padFlash { from { opacity: 0.45; } to { opacity: 1; } }
+
+/* glass action buttons */
+#hero .btn.hb {
+  z-index: 3; border-radius: 50%; gap: 2px; padding: 0; color: #fff; overflow: hidden; --c: 255, 255, 255;
+  background: var(--glass); border: 1.5px solid var(--glass-line); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 0 rgba(var(--c), 0); transition: transform 60ms, box-shadow 60ms, background-color 60ms, opacity 150ms;
+  font: 600 11px/1.1 system-ui, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; text-align: center;
+}
+#hero .btn.hb .gi { width: 28px; height: 28px; }
+#hero .btn.hb .lbl { max-width: 88%; font-size: 10px; }
+#hero .btn.hb.atk { --c: 255, 122, 69; border-color: rgba(255, 122, 69, 0.7); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 14px rgba(255, 122, 69, 0.25); }
+#hero .btn.hb.mv { --c: 79, 209, 255; border-color: rgba(79, 209, 255, 0.7); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 14px rgba(79, 209, 255, 0.22); }
+#hero .btn.hb.util { --c: 240, 185, 58; border-color: rgba(240, 185, 58, 0.55); }
+#hero .btn.hb.down { transform: scale(0.92); background: rgba(var(--c), 0.28); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 0 24px rgba(var(--c), 0.65); }
+#hero .btn.hb.off { opacity: 0.4; }
+#hero .btn.hb .cd { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: conic-gradient(rgba(0, 0, 0, 0.62) var(--cd, 0deg), transparent 0); }
+#hero .btn.hb .cdn { position: absolute; font: 800 20px system-ui; letter-spacing: 0; text-shadow: 0 1px 4px #000; pointer-events: none; }
+#hero .btn.hb.cooling { filter: saturate(0.6); }
+
+/* right thumb arc (LIGHTNING primary at the corner; every size is a variable, 12 px minimum gaps) */
+#hero .hatk { width: var(--s1); height: var(--s1); right: var(--mR); bottom: var(--mB); }
+#hero .hpow { width: var(--s2); height: var(--s2); right: calc(var(--mR) + var(--s1) + var(--g)); bottom: calc(var(--mB) + (var(--s1) - var(--s2)) / 2); }
+#hero .hdown { width: var(--s2); height: var(--s2); right: calc(var(--mR) + var(--s1) + var(--g)); bottom: calc(var(--mB) + (var(--s1) - var(--s2)) / 2 + var(--s2) + var(--g)); }
+#hero .hup { width: var(--s2); height: var(--s2); right: calc(var(--mR) + (var(--s1) - var(--s2)) / 2); bottom: calc(var(--mB) + var(--s1) + var(--g)); }
+#hero .hspec { width: var(--s3); height: var(--s3); right: calc(var(--mR) + (var(--s1) - var(--s3)) / 2); bottom: calc(var(--mB) + var(--s1) + var(--g) + var(--s2) + var(--g)); }
+/* CAR: separate, middle-right, left of the arc */
+#hero .henter { width: var(--sb); height: var(--sb); right: calc(var(--mR) + var(--s1) + var(--s2) + 2 * var(--g)); bottom: calc(var(--mB) + (var(--s1) - var(--s2)) / 2 + 2 * var(--s2) + 2 * var(--g)); }
+/* left side: BOOST (and FLY / GRAB) beside the joystick, stacked with 12 px gaps */
+#hero .hboost { width: var(--sb); height: var(--sb); left: calc(var(--mL) + var(--stick) + var(--g)); bottom: var(--mB); }
+#hero .hfly { width: var(--sb); height: var(--sb); left: calc(var(--mL) + var(--stick) + var(--g)); bottom: calc(var(--mB) + var(--sb) + var(--g)); }
+#hero .hgrab { width: var(--sb); height: var(--sb); left: calc(var(--mL) + var(--stick) + var(--g)); bottom: calc(var(--mB) + 2 * (var(--sb) + var(--g))); }
+#hero .btn.hb.hidden { display: none; }
+
+/* layout editing */
+body.editing #hero .btn.hb { outline: 2px dashed var(--yellow); outline-offset: 3px; cursor: move; }
+body.editing #hero .btn.hb::after { content: '\2725'; position: absolute; top: 2px; right: 6px; font-size: 12px; color: var(--yellow); }
+#padOv button { margin-top: 10px; }
+#padOv .sl { display: block; margin: 8px 0; }
+
+@media (prefers-reduced-motion: reduce) { #hero .henergy.low #henergyFill { animation: none; } #hero .btn.hb { transition: none; } }
+#hero .btn.hb .lbl { font-size: 9px; letter-spacing: 0.04em; max-width: 96%; white-space: nowrap; }
+#hero .hatk .lbl { font-size: 10.5px; letter-spacing: 0.08em; }
