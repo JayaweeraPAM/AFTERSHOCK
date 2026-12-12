@@ -8,6 +8,4 @@ services:
     buildCommand: npm ci --omit=dev
     startCommand: npm run realtime
     healthCheckPath: /health
-    envVars:
-      - key: ALLOWED_ORIGINS
-        value: https://YOUR-GAME.vercel.app
+    # Set ALLOWED_ORIGINS (your Vercel address) in the Render dashboard after the game is deployed.
