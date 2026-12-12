@@ -365,6 +365,7 @@ export class Menu {
         <div class="phone-status"></div>
         <div class="phone-url"></div>
         <div class="phone-code"></div>
+        <a class="phone-apk" href="https://drive.google.com/file/d/1lh46frIW2lgtN20BPb-38y0ANHgy-ViM/view?usp=sharing" target="_blank" rel="noopener noreferrer">Android app: Download Aftershock Controller (APK)</a>
         <div class="phone-help">${
           PUBLIC_REALTIME
             ? 'Scan with your phone (any network, mobile data works too) — or open this site on the phone and enter the code. Tap START and allow motion access for tilt steering.'

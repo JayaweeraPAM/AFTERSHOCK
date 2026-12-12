@@ -173,3 +173,8 @@
 @media (min-width: 900px) { .menu-loadout { left: auto; } }
 #menu.st-open .menu-loadout { opacity: 0; pointer-events: none; }
 .menu-loadout { animation-fill-mode: backwards; } /* let the fade-out rule win after the entrance animation */
+
+/* Phone Controller panel: APK download link */
+.phone-apk { display: inline-block; margin: 6px 0 2px; padding: 7px 12px; font: 600 12px var(--am-font, system-ui); letter-spacing: 1px; text-transform: uppercase; color: #15110a; background: #f0b93a; text-decoration: none;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px)); transition: background-color 180ms ease-out, transform 180ms ease-out; }
+.phone-apk:hover, .phone-apk:focus-visible { background: #ffd26a; transform: translateY(-1px); outline: 0; }
