@@ -178,3 +178,6 @@ html, body {
 .code-row input { font: 900 28px/1 system-ui, sans-serif; letter-spacing: 0.25em; text-align: center; text-transform: uppercase;
   width: 12ch; padding: 10px 8px; margin: 8px 0; border-radius: 10px; border: 2px solid #ffb030; background: #0d1020; color: #fff; }
 .code-row .code-hint { font-size: 12px; opacity: 0.75; }
+
+.exit-app { display: none; color: #ff7a5c; border-color: rgba(255, 122, 92, 0.5); }
+.in-app .exit-app { display: inline-block; }

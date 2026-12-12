@@ -171,10 +171,17 @@ export class Menu {
   }
 
   _quit() {
-    // browsers only allow window.close() for script-opened tabs: otherwise fall back to the title screen
-    if (this.mode === 'pause') {
-      if (confirm('Quit to the title screen? Unsaved progress will be lost.')) location.reload();
-    } else window.close();
+    if (this.mode === 'pause' && !confirm('Quit the game? Unsaved progress will be lost.')) return;
+    this.game.audio?.ctx?.suspend?.();
+    window.close();
+    // Browsers only let a page close its own tab when a script opened it. If the tab is still here a moment
+    // later, show a goodbye screen and blank the page so nothing keeps running.
+    setTimeout(() => {
+      if (window.closed) return;
+      document.body.innerHTML = '<div style="position:fixed;inset:0;display:grid;place-items:center;background:#0b0b10;color:#fff;font:600 18px system-ui,sans-serif;letter-spacing:.2em;text-align:center">AFTERSHOCK<br><small style="opacity:.6;letter-spacing:.1em">You can close this tab now (Ctrl+W)</small></div>';
+      document.title = 'Aftershock';
+      this.game.renderer?.setAnimationLoop?.(null);
+    }, 250);
   }
 
   // W/S or up/down moves through the menu, left/right changes a focused loadout card

@@ -21,6 +21,7 @@ root.innerHTML = `
     <button class="tbtn" id="center">CENTER</button>
     <button class="tbtn on" id="tilt">TILT</button>
     <button class="tbtn" id="full">⛶</button>
+    <button class="tbtn exit-app" id="exitApp">EXIT</button>
   </div>
   <div id="car">
     <div class="btn brake" data-hold="brake"><span class="ico">▼</span>BRAKE</div>
@@ -642,6 +643,8 @@ window.__padKey = (key, down) => {
   }
 };
 document.documentElement.classList.toggle('in-app', /StreetlineApp/.test(navigator.userAgent));
+// EXIT button (app only): closes the Android app
+$('#exitApp').addEventListener('click', () => window.AftershockApp?.exit?.());
 
 // debug/testing hook (read-only)
 window.__pad = {

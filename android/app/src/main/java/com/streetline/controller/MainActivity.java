@@ -14,6 +14,8 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
+import android.webkit.JavascriptInterface;
+import android.widget.ImageView;
 import android.webkit.SslErrorHandler;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
@@ -31,7 +33,7 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
 
 /**
- * Streetline phone controller as an app: a full-screen WebView showing the game's controller page
+ * Aftershock phone controller as an app: a full-screen WebView showing the game's controller page
  * (https://<PC>:5173/controller.html), plus the phone's hardware buttons:
  *   Volume Up   -> FIRE   (held while pressed)
  *   Volume Down -> ZOOM in the tank / AIM on foot
@@ -57,6 +59,20 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Close the app completely (also called by the EXIT button on the controller page). */
+    private void exitApp() {
+        if (web != null) web.loadUrl("about:blank");
+        finishAndRemoveTask();
+    }
+
+    /** window.AftershockApp.exit() from the controller page. */
+    private class Bridge {
+        @JavascriptInterface
+        public void exit() {
+            runOnUiThread(MainActivity.this::exitApp);
+        }
+    }
+
     private SharedPreferences prefs() {
         return getSharedPreferences(PREFS, MODE_PRIVATE);
     }
@@ -71,10 +87,17 @@ public class MainActivity extends Activity {
         int pad = (int) (24 * dp);
         setup.setPadding(pad, pad, pad, pad);
 
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.logo);
+        logo.setAdjustViewBounds(true);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        setup.addView(logo, new LinearLayout.LayoutParams((int) (300 * dp), LinearLayout.LayoutParams.WRAP_CONTENT));
+
         TextView title = new TextView(this);
-        title.setText("STREETLINE CONTROLLER");
-        title.setTextColor(Color.parseColor("#f2c14e"));
-        title.setTextSize(26);
+        title.setText("CONTROLLER");
+        title.setTextColor(Color.parseColor("#f0b93a"));
+        title.setTextSize(16);
+        title.setLetterSpacing(0.4f);
         title.setGravity(Gravity.CENTER);
         setup.addView(title);
 
@@ -109,6 +132,11 @@ public class MainActivity extends Activity {
         qr.setText("SCAN QR CODE");
         qr.setOnClickListener(v -> scan());
         setup.addView(qr);
+
+        Button exit = new Button(this);
+        exit.setText("EXIT");
+        exit.setOnClickListener(v -> exitApp());
+        setup.addView(exit);
     }
 
     // QR code from the game's PHONE menu: https://<PC>:5173/controller.html?code=1234 -> connect at once
@@ -124,7 +152,7 @@ public class MainActivity extends Activity {
                     Uri u = url == null ? null : Uri.parse(url.trim());
                     if (u == null || u.getHost() == null || !"https".equalsIgnoreCase(u.getScheme()) && !"http".equalsIgnoreCase(u.getScheme())
                             || u.getPath() == null || !u.getPath().endsWith("controller.html")) {
-                        Toast.makeText(this, "That's not a Streetline controller QR code", Toast.LENGTH_LONG).show();
+                        Toast.makeText(this, "That's not an Aftershock controller QR code", Toast.LENGTH_LONG).show();
                         return;
                     }
                     prefs().edit().putString("address", u.toString()).apply();
@@ -158,7 +186,8 @@ public class MainActivity extends Activity {
             s.setJavaScriptEnabled(true);
             s.setDomStorageEnabled(true);
             s.setMediaPlaybackRequiresUserGesture(false);
-            s.setUserAgentString(s.getUserAgentString() + " StreetlineApp/1.0");
+            s.setUserAgentString(s.getUserAgentString() + " StreetlineApp/1.1");
+            web.addJavascriptInterface(new Bridge(), "AftershockApp");
             web.setWebChromeClient(new WebChromeClient());
             web.setWebViewClient(new WebViewClient() {
                 // The game's dev server ("npm run phone") uses a self-signed certificate. Accept it only
