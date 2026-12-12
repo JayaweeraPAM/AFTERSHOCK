@@ -51,12 +51,9 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         buildSetup();
-        String saved = prefs().getString("address", "");
-        if (!saved.isEmpty()) open(saved);
-        else {
-            setContentView(setup);
-            scan(); // first launch: straight to the QR scanner
-        }
+        // every launch goes straight to the QR scanner (the saved address is not reopened automatically)
+        setContentView(setup);
+        scan();
     }
 
     /** Close the app completely (also called by the EXIT button on the controller page). */
@@ -115,7 +112,6 @@ public class MainActivity extends Activity {
         address.setTextColor(Color.WHITE);
         address.setHintTextColor(Color.GRAY);
         address.setHint("192.168.1.20:5173");
-        address.setText(prefs().getString("address", ""));
         address.setGravity(Gravity.CENTER);
         address.setOnEditorActionListener((v, id, e) -> {
             connect();
