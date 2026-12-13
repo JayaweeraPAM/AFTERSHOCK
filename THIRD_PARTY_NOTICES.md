@@ -14,6 +14,12 @@ keep their own licences. Detailed per-file credits are in the `CREDITS.md` files
 
 Superhero costumes, the AFTERSHOCK logo wordmark crop and all procedural art are original to this project.
 
+## Textures
+Photo-scanned PBR textures from **Poly Haven** (https://polyhaven.com), released under **CC0 1.0** (public domain):
+asphalt_04, concrete_pavers_02, granite_tile, concrete_wall_008, floor_tiles_02, and for foliage island_tree_01 (leaves),
+grass_medium_01, leafy_grass, bark_brown_02, palm_tree_bark. Re-encoded to WebP; per-set
+credits in `public/textures/CREDITS.md`. All other textures are generated procedurally at startup.
+
 ## Music
 Tracks by **Kevin MacLeod** (incompetech.com), licensed **CC BY 4.0**. Credit: "Music by Kevin MacLeod
 (incompetech.com), licensed under Creative Commons: By Attribution 4.0 License". Track list: `public/music/CREDITS.md`.

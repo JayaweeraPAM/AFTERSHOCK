@@ -4,6 +4,7 @@ import { Game } from './Game.js';
 import { loadCharacters } from './characters/CharacterLibrary.js';
 import { loadVehicles } from './vehicles/VehicleLibrary.js';
 import { registerVehicleTypes } from './vehicles/VehicleModel.js';
+import { loadTextureSets } from './world/TextureLibrary.js';
 
 // Rigged character models must be loaded before the player is created.
 const boot = document.createElement('div');
@@ -12,11 +13,12 @@ boot.textContent = 'Loading characters and vehicles…';
 document.body.appendChild(boot);
 
 // character + vehicle models must be loaded before the world is created
-const progress = [0, 0];
-const show = () => (boot.textContent = `Loading characters and vehicles… ${Math.round(((progress[0] + progress[1]) / 2) * 100)}%`);
+const progress = [0, 0, 0];
+const show = () => (boot.textContent = `Loading characters and vehicles… ${Math.round(((progress[0] + progress[1] + progress[2]) / 3) * 100)}%`);
 Promise.all([
   loadCharacters((p) => ((progress[0] = p), show())),
   loadVehicles((p) => ((progress[1] = p), show())),
+  loadTextureSets((p) => ((progress[2] = p), show())),
 ])
   .then(() => {
     registerVehicleTypes();
@@ -27,10 +29,14 @@ Promise.all([
 
     // Compile every shader up front (in parallel where supported) so nothing pops in after load.
     game.menu.setLoading(true);
-    const precompile = game.renderer.compileAsync
-      ? game.renderer.compileAsync(game.scene, game.camera).catch(() => {})
-      : Promise.resolve();
-    precompile.finally(() => game.menu.setLoading(false));
+    const precompile = game.precompile().catch(() => {});
+    precompile.finally(() => {
+      game.menu.setLoading(false);
+      // performance benchmark: ?bench=1 (see utils/Bench.js)
+      const qs = new URLSearchParams(location.search);
+      if (qs.has('bench')) import('./utils/Bench.js').then((m) => m.runBench(game));
+      else if (qs.has('shot')) import('./utils/Bench.js').then((m) => m.runShot(game));
+    });
     game.start();
   })
   .catch((err) => {

@@ -11,7 +11,6 @@ No changes were made to the audio files. Downloaded 2026-12-02 from incompetech.
 | Cool Vibes | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Cool%20Vibes.mp3 |
 | Groove Grove | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Groove%20Grove.mp3 |
 | Galactic Rap | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Galactic%20Rap.mp3 |
-| Bass Walker | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Bass%20Walker.mp3 |
 | Exit the Premises | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Exit%20the%20Premises.mp3 |
 | Ouroboros | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Ouroboros.mp3 |
 | Raving Energy | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Raving%20Energy.mp3 |
@@ -38,3 +37,29 @@ No changes were made to the audio files. Downloaded 2026-12-02 from incompetech.
 Attribution line (also shown in-game): "<Title>" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0 License.
 
 Note: files the user drops in the project-root music/ folder are personal, not redistributed, and are not part of this library.
+| Unholy Knight | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Unholy%20Knight.mp3 |
+| Crusade | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Crusade.mp3 |
+| Prelude and Action | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Prelude%20and%20Action.mp3 |
+| Strength of the Titans | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Strength%20of%20the%20Titans.mp3 |
+| Achilles | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Achilles.mp3 |
+| Clash Defiant | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Clash%20Defiant.mp3 |
+| Rynos Theme | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Rynos%20Theme.mp3 |
+| Black Vortex | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Black%20Vortex.mp3 |
+| Undaunted | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Undaunted.mp3 |
+| Final Battle of the Dark Wizards | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Final%20Battle%20of%20the%20Dark%20Wizards.mp3 |
+| Death and Axes | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Death%20and%20Axes.mp3 |
+| Exciting Trailer | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Exciting%20Trailer.mp3 |
+| Lord of the Land | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Lord%20of%20the%20Land.mp3 |
+| Curse of the Scarab | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Curse%20of%20the%20Scarab.mp3 |
+| Werq | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Werq.mp3 |
+| Funkorama | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Funkorama.mp3 |
+| Electro Cabello | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Electro%20Cabello.mp3 |
+| Disco Medusae | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Disco%20Medusae.mp3 |
+| Disco con Tutti | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Disco%20con%20Tutti.mp3 |
+| Club Diver | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Club%20Diver.mp3 |
+| Ether Disco | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Ether%20Disco.mp3 |
+| Funky Chunk | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Funky%20Chunk.mp3 |
+| Neon Laser Horizon | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Neon%20Laser%20Horizon.mp3 |
+| Mesmerize | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Mesmerize.mp3 |
+| Le Grand Chase | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Le%20Grand%20Chase.mp3 |
+| Danger Storm | Kevin MacLeod | CC BY 4.0 | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Danger%20Storm.mp3 |

@@ -5,6 +5,7 @@ import { VEHICLE_TYPES, CAR_COLORS } from '../vehicles/VehicleModel.js';
 import { hasSave, readSave } from '../utils/SaveSystem.js';
 import { MISSIONS } from '../missions/MissionManager.js';
 import { SettingsPage } from './SettingsPage.js';
+import { openGarage } from './Garage.js';
 import { HERO_IDS } from '../heroes/heroDefs.js';
 import './menu.css';
 
@@ -44,7 +45,7 @@ export class Menu {
     el.id = 'menu';
     el.innerHTML = `
       <div class="menu-panel">
-        <div class="menu-logo-wrap"><img class="menu-logo-img" src="/logo-text.png" alt="AFTERSHOCK" draggable="false"><div class="menu-tagline">An open-world crime sandbox</div></div>
+        <div class="menu-logo-wrap"><img class="menu-logo-img" src="/logo-text.png?v=2" alt="AFTERSHOCK" draggable="false"><div class="menu-tagline">An open-world crime sandbox</div></div>
         <div class="menu-sub"></div>
         <div class="menu-buttons"></div>
         <div class="menu-info"></div>
@@ -268,7 +269,7 @@ export class Menu {
     const div = document.createElement('div');
     div.className = 'menu-phone menu-lobby';
     div.innerHTML = `
-      <button class="phone-close" title="Close">✕</button>
+      <button class="phone-close" title="Close (Esc)">← Back</button>
       <div class="lobby-form">
         <b>MULTIPLAYER</b>
         <div class="lobby-tabs"><button data-mode="host">Host server</button><button data-mode="join">Join server</button></div>
@@ -371,7 +372,7 @@ export class Menu {
     const div = document.createElement('div');
     div.className = 'menu-phone';
     div.innerHTML = `
-      <button class="phone-close" title="Close">✕</button>
+      <button class="phone-close" title="Close (Esc)">← Back</button>
       <img alt="QR code" />
       <div class="phone-info">
         <div class="phone-status"></div>
@@ -420,52 +421,14 @@ export class Menu {
     refresh();
   }
 
-  // Vehicle selection: every imported model with its handling numbers; pick one to drive.
+  // Vehicle selection (Garage modal, src/ui/Garage.js): pick a model to spawn and drive.
   _toggleGarage() {
     const existing = this.el.querySelector('.menu-garage');
     if (existing) {
       existing.remove();
       return;
     }
-    const game = this.game;
-    const div = document.createElement('div');
-    div.className = 'menu-phone menu-garage';
-    const cars = VEHICLE_CATALOG.filter((d) => d.select && VEHICLE_TYPES[d.id]);
-    const maxV = Math.max(...cars.map((d) => d.maxSpeed));
-    const maxA = Math.max(...cars.map((d) => d.engine / d.mass));
-    const bar = (v) => `<span class="g-bar"><i style="width:${Math.round(v * 100)}%"></i></span>`;
-    div.innerHTML = `
-      <button class="phone-close" title="Close">✕</button>
-      <div class="garage">
-        <b>GARAGE</b>
-        <div class="g-colors">${CAR_COLORS.slice(0, 12).map((c) => `<span data-c="${c}" style="background:#${c.toString(16).padStart(6, '0')}"></span>`).join('')}</div>
-        <div class="g-list">${cars
-          .map(
-            (d) => `<button data-id="${d.id}"><b>${d.name}</b><small>${d.cls} · ${Math.round(d.maxSpeed * 3.6)} km/h · ${d.mass} kg</small>
-              <span class="g-stats">Speed ${bar(d.maxSpeed / maxV)} Accel ${bar(d.engine / d.mass / maxA)} Grip ${bar((d.grip - 2) / 1.3)}</span></button>`,
-          )
-          .join('')}</div>
-        <div class="phone-help">Pick a car to spawn it beside you and drive. Paint colour applies to models with paint.</div>
-      </div>`;
-    this.el.querySelector('.menu-panel').appendChild(div);
-    div.querySelector('.phone-close').addEventListener('click', (e) => {
-      e.stopPropagation();
-      div.remove();
-    });
-    for (const s of div.querySelectorAll('.g-colors span'))
-      s.addEventListener('click', (e) => {
-        e.stopPropagation();
-        game._garageColor = +s.dataset.c;
-        for (const o of div.querySelectorAll('.g-colors span')) o.classList.toggle('on', o === s);
-        game.player.vehicle?.model.setColor(+s.dataset.c);
-      });
-    for (const b of div.querySelectorAll('.g-list button'))
-      b.addEventListener('click', (e) => {
-        e.stopPropagation();
-        div.remove();
-        game.resume();
-        game.spawnPlayerVehicle(b.dataset.id);
-      });
+    openGarage(this.game, this.el);
   }
 
   // while shaders compile: disable buttons and show a status line

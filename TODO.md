@@ -48,7 +48,21 @@ streetline/
 
 ## Graphics notes
 
-- Textures are generated on canvas at startup (~0.5 s); `world/Textures.js`. Post chain: `world/PostProcessing.js`.
+- Ground uses CC0 photo textures (Poly Haven, `public/textures/`, loaded by `world/TextureLibrary.js`; refresh with
+  `node tools/fetch-polyhaven.mjs .cache/polyhaven <ids>` + `node tools/optimize-textures.mjs .cache/polyhaven public/textures`).
+  Everything else is still generated on canvas at startup (`world/Textures.js`); a large-scale `macro` texture hides tiling.
+- Post chain (`world/PostProcessing.js`): scene at a dynamic render scale -> cheap dual-filter bloom -> ONE grade + ACES +
+  sRGB pass -> FXAA (Low/Medium) or MSAA 4x (High/Ultra). `utils/DynamicResolution.js` holds ~60 FPS by resizing only
+  the internal targets (never the canvas).
+- Height fog / aerial perspective replaces three's fog chunks globally (`world/AerialFog.js`): `scene.fog.near` = density,
+  `scene.fog.far` = height falloff. Custom shaders that fade by fog call `aerialFogFactor()`.
+- Reflection probes (`world/ReflectionProbe.js`) never allocate after start-up; the city cube renders one face per frame.
+  The wet-road planar reflection only renders while the ground is wet.
+- Facade style is per instance (`aStyle`: cell width, floor height, skin) so fins (`world/Facades.js`) line up with windows.
+- World additions: flyovers + deck traffic (`world/Flyovers.js`), skybridges + monorail (`world/Skyways.js`), walk-in mall
+  with escalators (`world/Mall.js`, block [4,5]), palms / red ornamentals / planters (`world/Trees.js`, `City._buildParks`).
+- Benchmark: `?bench=1` (or `?bench=low,medium&poses=avenue,mall&secs=4`). Photo mode: `?shot=avenue&q=low&hour=18`.
+- Mall has no shoppers yet (pedestrians only walk the sidewalk rings).
 - Window glass needs a large shadow bias (normalBias 0.08) — smaller values cause sparkling acne in reflections.
 - Facade shader ids use `flat` varyings + a sin-free hash; interpolated values caused per-pixel speckle.
 - Characters use the shared jointed rig (`npc/HumanRig.js`): player = individual meshes, peds = 11 instanced meshes.

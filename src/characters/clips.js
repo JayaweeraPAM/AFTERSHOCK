@@ -167,6 +167,21 @@ const CROUCH = {
 };
 
 // keys: [time, pose, hips offset (m, model space) | null]
+function SIT_POSE(nod, look) {
+  return {
+    LeftUpLeg: { to: [0.08, -0.12, 1] },
+    RightUpLeg: { to: [-0.08, -0.12, 1] },
+    LeftLeg: { to: [0.02, -1, 0.12] },
+    RightLeg: { to: [-0.02, -1, 0.12] },
+    LeftArm: { to: [0.18, -0.9, 0.38] },
+    RightArm: { to: [-0.18, -0.9, 0.38] },
+    LeftForeArm: { to: [0.02, -0.42, 0.9] },
+    RightForeArm: { to: [-0.02, -0.42, 0.9] },
+    Spine: [-0.04, 0, 0],
+    Head: [nod, look, 0],
+  };
+}
+
 const AUTHORED = {
   // take-off crouch -> tucked in the air (held while airborne)
   jump: { loop: false, keys: [[0, {}], [0.08, CROUCH, [0, -0.12, 0]], [0.3, AIR, [0, 0, 0]]] },
@@ -222,38 +237,60 @@ const AUTHORED = {
       [3.6, { RightArm: { to: [-0.25, -0.95, 0.2] }, RightForeArm: { to: [0.15, -0.25, 0.95] } }],
     ],
   },
-  // talking / listening: plain upright standing (arms hang naturally) with a small hand gesture and head movement
+  // talking / listening: relaxed upright stance, arms mostly hanging. The speaker makes an occasional
+  // small open-hand gesture at waist height (one hand at a time, with pauses) and nods; the listener
+  // keeps both arms down, shifts weight a little and nods now and then. No reaching toward the partner.
   talk: {
     loop: true,
     keys: [
-      [0, { RightArm: { to: [-0.2, -0.97, 0.1] }, RightForeArm: { to: [-0.05, -0.55, 0.83] }, LeftArm: { to: [0.2, -0.97, 0.1] }, LeftForeArm: { to: [0.05, -0.8, 0.6] }, Head: [0.02, 0.06, 0] }],
-      [0.7, { RightArm: { to: [-0.24, -0.93, 0.2] }, RightForeArm: { to: [-0.12, -0.25, 0.96] }, LeftArm: { to: [0.2, -0.97, 0.1] }, LeftForeArm: { to: [0.05, -0.8, 0.6] }, Head: [0.04, 0.1, 0] }],
-      [1.5, { RightArm: { to: [-0.2, -0.97, 0.1] }, RightForeArm: { to: [-0.05, -0.55, 0.83] }, LeftArm: { to: [0.24, -0.93, 0.2] }, LeftForeArm: { to: [0.1, -0.3, 0.95] }, Head: [0, -0.06, 0] }],
-      [2.4, { RightArm: { to: [-0.2, -0.97, 0.1] }, RightForeArm: { to: [-0.05, -0.55, 0.83] }, LeftArm: { to: [0.2, -0.97, 0.1] }, LeftForeArm: { to: [0.05, -0.8, 0.6] }, Head: [0.02, 0.06, 0] }],
+      [0, { RightArm: { to: [-0.17, -0.98, 0.06] }, RightForeArm: { to: [-0.08, -0.9, 0.42] }, LeftArm: { to: [0.17, -0.98, 0.04] }, LeftForeArm: { to: [0.06, -0.95, 0.3] }, Head: [0.03, 0.04, 0] }],
+      [0.6, { RightArm: { to: [-0.22, -0.96, 0.18] }, RightForeArm: { to: [-0.35, -0.55, 0.76] }, LeftArm: { to: [0.17, -0.98, 0.04] }, LeftForeArm: { to: [0.06, -0.95, 0.3] }, Head: [0.07, 0.08, 0.02] }],
+      [1.2, { RightArm: { to: [-0.2, -0.97, 0.14] }, RightForeArm: { to: [-0.22, -0.7, 0.68] }, LeftArm: { to: [0.17, -0.98, 0.04] }, LeftForeArm: { to: [0.06, -0.95, 0.3] }, Head: [0.0, 0.05, 0] }],
+      [2.0, { RightArm: { to: [-0.17, -0.98, 0.06] }, RightForeArm: { to: [-0.08, -0.9, 0.42] }, LeftArm: { to: [0.17, -0.98, 0.04] }, LeftForeArm: { to: [0.06, -0.95, 0.3] }, Head: [0.06, -0.04, 0] }],
+      [2.8, { RightArm: { to: [-0.17, -0.98, 0.06] }, RightForeArm: { to: [-0.08, -0.9, 0.42] }, LeftArm: { to: [0.21, -0.96, 0.16] }, LeftForeArm: { to: [0.3, -0.6, 0.74] }, Head: [0.04, -0.08, -0.02] }],
+      [3.5, { RightArm: { to: [-0.17, -0.98, 0.06] }, RightForeArm: { to: [-0.08, -0.9, 0.42] }, LeftArm: { to: [0.17, -0.98, 0.04] }, LeftForeArm: { to: [0.06, -0.95, 0.3] }, Head: [0.0, 0.0, 0] }],
+      [4.4, { RightArm: { to: [-0.17, -0.98, 0.06] }, RightForeArm: { to: [-0.08, -0.9, 0.42] }, LeftArm: { to: [0.17, -0.98, 0.04] }, LeftForeArm: { to: [0.06, -0.95, 0.3] }, Head: [0.03, 0.04, 0] }],
     ],
   },
   listen: {
     loop: true,
     keys: [
-      [0, { RightArm: { to: [-0.2, -0.98, 0.05] }, LeftArm: { to: [0.2, -0.98, 0.05] }, RightForeArm: { to: [-0.03, -0.85, 0.5] }, LeftForeArm: { to: [0.03, -0.85, 0.5] }, Head: [0.02, 0, 0] }],
-      [1, { RightArm: { to: [-0.2, -0.98, 0.05] }, LeftArm: { to: [0.2, -0.98, 0.05] }, RightForeArm: { to: [-0.03, -0.85, 0.5] }, LeftForeArm: { to: [0.03, -0.85, 0.5] }, Head: [0.1, 0.04, 0] }],
-      [2, { RightArm: { to: [-0.2, -0.98, 0.05] }, LeftArm: { to: [0.2, -0.98, 0.05] }, RightForeArm: { to: [-0.03, -0.85, 0.5] }, LeftForeArm: { to: [0.03, -0.85, 0.5] }, Head: [0.02, -0.04, 0] }],
+      [0, { RightArm: { to: [-0.14, -0.99, 0.02] }, LeftArm: { to: [0.14, -0.99, 0.02] }, RightForeArm: { to: [-0.04, -0.97, 0.22] }, LeftForeArm: { to: [0.04, -0.97, 0.22] }, Spine: [0, 0, 0.02], Head: [0.02, 0, 0.03] }],
+      [1.4, { RightArm: { to: [-0.14, -0.99, 0.02] }, LeftArm: { to: [0.14, -0.99, 0.02] }, RightForeArm: { to: [-0.04, -0.97, 0.22] }, LeftForeArm: { to: [0.04, -0.97, 0.22] }, Spine: [0, 0, 0.02], Head: [0.12, 0.02, 0.03] }],
+      [1.9, { RightArm: { to: [-0.14, -0.99, 0.02] }, LeftArm: { to: [0.14, -0.99, 0.02] }, RightForeArm: { to: [-0.04, -0.97, 0.22] }, LeftForeArm: { to: [0.04, -0.97, 0.22] }, Spine: [0, 0, 0.0], Head: [0.03, 0.0, 0.0] }],
+      [3.2, { RightArm: { to: [-0.14, -0.99, 0.02] }, LeftArm: { to: [0.14, -0.99, 0.02] }, RightForeArm: { to: [-0.04, -0.97, 0.22] }, LeftForeArm: { to: [0.04, -0.97, 0.22] }, Spine: [0, 0, -0.02], Head: [0.04, -0.05, -0.02] }],
+      [4.4, { RightArm: { to: [-0.14, -0.99, 0.02] }, LeftArm: { to: [0.14, -0.99, 0.02] }, RightForeArm: { to: [-0.04, -0.97, 0.22] }, LeftForeArm: { to: [0.04, -0.97, 0.22] }, Spine: [0, 0, 0.02], Head: [0.02, 0, 0.03] }],
     ],
   },
+  // window shopping: upright, head turned a little down toward the display, slow scan
   browse: {
     loop: true,
     keys: [
-      [0, { Spine: [0.08, 0, 0], Head: [0.28, 0.15, 0] }],
-      [2.5, { Spine: [0.08, 0, 0], Head: [0.25, -0.2, 0] }],
-      [5, { Spine: [0.08, 0, 0], Head: [0.28, 0.15, 0] }],
+      [0, { RightArm: { to: [-0.14, -0.99, 0.02] }, LeftArm: { to: [0.14, -0.99, 0.02] }, RightForeArm: { to: [-0.04, -0.97, 0.2] }, LeftForeArm: { to: [0.04, -0.97, 0.2] }, Spine: [0.03, 0, 0], Head: [0.14, 0.12, 0] }],
+      [2.5, { RightArm: { to: [-0.14, -0.99, 0.02] }, LeftArm: { to: [0.14, -0.99, 0.02] }, RightForeArm: { to: [-0.04, -0.97, 0.2] }, LeftForeArm: { to: [0.04, -0.97, 0.2] }, Spine: [0.03, 0, 0], Head: [0.12, -0.16, 0] }],
+      [5, { RightArm: { to: [-0.14, -0.99, 0.02] }, LeftArm: { to: [0.14, -0.99, 0.02] }, RightForeArm: { to: [-0.04, -0.97, 0.2] }, LeftForeArm: { to: [0.04, -0.97, 0.2] }, Spine: [0.03, 0, 0], Head: [0.14, 0.12, 0] }],
     ],
   },
+  // waiting / hanging around: relaxed upright stance, weight shifts, looks around now and then
   loiter: {
     loop: true,
     keys: [
-      [0, { LeftArm: { to: [0.72, -0.62, -0.25] }, LeftForeArm: { to: [-0.55, -0.55, 0.35] }, RightArm: { to: [-0.72, -0.62, -0.25] }, RightForeArm: { to: [0.55, -0.55, 0.35] } }],
-      [3, { LeftArm: { to: [0.72, -0.62, -0.25] }, LeftForeArm: { to: [-0.55, -0.55, 0.35] }, RightArm: { to: [-0.72, -0.62, -0.25] }, RightForeArm: { to: [0.55, -0.55, 0.35] }, Head: [0.02, 0.25, 0] }],
-      [6, { LeftArm: { to: [0.72, -0.62, -0.25] }, LeftForeArm: { to: [-0.55, -0.55, 0.35] }, RightArm: { to: [-0.72, -0.62, -0.25] }, RightForeArm: { to: [0.55, -0.55, 0.35] } }],
+      [0, { RightArm: { to: [-0.13, -0.99, 0.0] }, LeftArm: { to: [0.13, -0.99, 0.0] }, RightForeArm: { to: [-0.03, -0.98, 0.18] }, LeftForeArm: { to: [0.03, -0.98, 0.18] }, Spine: [0, 0, 0.025], Head: [0.02, 0, 0] }],
+      [2.2, { RightArm: { to: [-0.13, -0.99, 0.0] }, LeftArm: { to: [0.13, -0.99, 0.0] }, RightForeArm: { to: [-0.03, -0.98, 0.18] }, LeftForeArm: { to: [0.03, -0.98, 0.18] }, Spine: [0, 0, 0.025], Head: [0.0, 0.45, 0] }],
+      [3.6, { RightArm: { to: [-0.13, -0.99, 0.0] }, LeftArm: { to: [0.13, -0.99, 0.0] }, RightForeArm: { to: [-0.03, -0.98, 0.18] }, LeftForeArm: { to: [0.03, -0.98, 0.18] }, Spine: [0, 0, -0.025], Head: [0.02, 0, 0] }],
+      [5.4, { RightArm: { to: [-0.13, -0.99, 0.0] }, LeftArm: { to: [0.13, -0.99, 0.0] }, RightForeArm: { to: [-0.03, -0.98, 0.18] }, LeftForeArm: { to: [0.03, -0.98, 0.18] }, Spine: [0, 0, -0.025], Head: [0.0, -0.4, 0] }],
+      [7, { RightArm: { to: [-0.13, -0.99, 0.0] }, LeftArm: { to: [0.13, -0.99, 0.0] }, RightForeArm: { to: [-0.03, -0.98, 0.18] }, LeftForeArm: { to: [0.03, -0.98, 0.18] }, Spine: [0, 0, 0.025], Head: [0.02, 0, 0] }],
+    ],
+  },
+  // sitting on a bench: the ped stands at the seat's front edge, hips drop back onto the seat,
+  // thighs forward, shins down, hands resting on the thighs; slow breathing / head movement
+  sit: {
+    loop: true,
+    keys: [
+      [0, SIT_POSE(0.02, 0.1), [0, -0.34, -0.24]],
+      [3, SIT_POSE(0.06, -0.2), [0, -0.34, -0.24]],
+      [6, SIT_POSE(0.0, 0.25), [0, -0.34, -0.24]],
+      [9, SIT_POSE(0.02, 0.1), [0, -0.34, -0.24]],
     ],
   },
   // police: two-handed aim straight ahead

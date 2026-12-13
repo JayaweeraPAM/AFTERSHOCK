@@ -12,7 +12,7 @@ export class HeroHud {
     document.body.appendChild(el);
     const style = document.createElement('style');
     style.textContent = `
-      #hero-hud { position: fixed; right: 18px; bottom: 74px; width: 250px; font: 600 12px/1.25 system-ui, sans-serif;
+      #hero-hud { position: fixed; right: calc(24px * var(--hud-s, 1)); bottom: calc(272px * var(--hud-s, 1)); width: 250px; font: 600 12px/1.25 system-ui, sans-serif;
         color: #eef6ff; text-shadow: 0 1px 2px #000a; pointer-events: none; z-index: 6; }
       #hero-hud .hh-name { font-size: 18px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
       #hero-hud .hh-name small { display: block; font-size: 11px; opacity: .75; letter-spacing: .12em; }
@@ -37,7 +37,7 @@ export class HeroHud {
   }
 
   update(hero, game) {
-    const show = !!hero && !game.paused;
+    const show = !!hero && !game.paused && !game.player?.vehicle; // (above the radio: shares the spot with the speedometer)
     this.el.style.display = show ? 'block' : 'none';
     if (!show) return;
     const d = hero.def;

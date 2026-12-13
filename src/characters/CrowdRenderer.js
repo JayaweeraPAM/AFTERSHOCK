@@ -18,7 +18,7 @@ import { CharacterModel } from './CharacterModel.js';
 const BAKE_FPS = 30;
 const LOD_DIST = [8, 26]; // LOD0 < 8 m < LOD1 < 26 m < LOD2
 const FADE = 4; // clip cross-fade speed (1/s)
-const CLIPS = ['idle', 'walk', 'run', 'dead', 'handsUp', 'drive', 'phone', 'smoke', 'talk', 'listen', 'browse', 'loiter', 'aim'];
+const CLIPS = ['idle', 'walk', 'run', 'dead', 'handsUp', 'drive', 'phone', 'smoke', 'talk', 'listen', 'browse', 'loiter', 'aim', 'sit'];
 const POLICE = 'soldier';
 // filled when the crowd is created (after loading: models that failed to load are no longer listed)
 let CIVILIAN_DEFS = [];
@@ -179,7 +179,7 @@ function bakeType(id) {
   let rows = 0;
   for (const name of CLIPS) {
     const clip = tpl.clips[name];
-    const loop = ['idle', 'walk', 'run', 'drive', 'phone', 'smoke', 'talk', 'listen', 'browse', 'loiter'].includes(name);
+    const loop = ['idle', 'walk', 'run', 'drive', 'phone', 'smoke', 'talk', 'listen', 'browse', 'loiter', 'sit'].includes(name);
     const frames = Math.max(1, Math.round(clip.duration * BAKE_FPS) + (loop ? 0 : 1));
     clips[name] = { start: rows, frames, loop, duration: clip.duration };
     rows += frames;

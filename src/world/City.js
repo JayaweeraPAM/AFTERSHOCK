@@ -1,8 +1,15 @@
 import * as THREE from 'three';
 import { CITY } from '../utils/constants.js';
 import { mulberry32, randRange, pick } from '../utils/math.js';
-import { createBuildingMaterial } from './buildingMaterial.js';
+import { createBuildingMaterial, FACADE_MARGIN } from './buildingMaterial.js';
+import { textureSet } from './TextureLibrary.js';
+import { buildFacades } from './Facades.js';
+import { planFlyovers, flyoverClearance, Flyovers } from './Flyovers.js';
+import { Skyways } from './Skyways.js';
+import { Mall } from './Mall.js';
+import { chunkGroup } from './InstanceChunks.js';
 import { createTextures, withRepeat } from './Textures.js';
+import { foliageMap, pbrMaps } from './TextureLibrary.js';
 import { Trees } from './Trees.js';
 import { makeWet } from './WetSurface.js';
 import { createHazeMaterial } from './Haze.js';
@@ -11,18 +18,24 @@ import { NeonSigns, buildNeonStrips } from './Neon.js';
 import { Billboards } from './Billboards.js';
 import { buildLandmarks } from './Landmarks.js';
 import { buildStreetProps, buildRooftopMasts } from './StreetProps.js';
+import { buildContactShadows } from './ContactShadows.js';
 
 const dummy = new THREE.Object3D();
 const tmpColor = new THREE.Color();
 const LAMP_LIGHTS_MAX = 6;
 const LAMP_LIGHT_INTENSITY = 90; // candela-ish (physically based lights, decay 2)
 
+// darker, richer palette: charcoal / graphite metal, warm stone and cream, terracotta, bronze
 const BUILDING_COLORS = [
-  0x9aa5b1, 0xc2b8a3, 0x7d8a99, 0x8c4a3a, 0xd9d4c7, 0x4f5d6b, 0xa39e93, 0x6b7f8c, 0xb08f6a, 0x7a6a5c,
+  0x3c4046, 0x5a5e64, 0x8e9196, 0xcfc6b6, 0xded6c8, 0x9c5d40, 0x6f5a47, 0x2f3338, 0xb8ad9b, 0x7a736b,
 ];
-const GLASS_COLORS = [0x4d6f8f, 0x3e5b73, 0x5b7f86];
+const GLASS_COLORS = [0x34414d, 0x3e5160, 0x5d6b72, 0x4b463f];
+const PODIUM_COLORS = [0x2f3338, 0x45403a, 0xcfc6b6, 0x9c5d40, 0x5a5e64, 0xb8ad9b];
 const HOSPITAL_BLOCK = [3, 6];
+// avenues (road-centre indices) lined with palms; road 5 crosses the city centre (spawn)
+const PALM_AVENUES = new Set([2, 5, 8]);
 const POLICE_BLOCK = [6, 3];
+const MALL_BLOCK = [4, 5]; // walk-in mall, across the avenue from the spawn
 
 // Procedurally generated grid city. Also exposes layout data for AI / minimap.
 export class City {
@@ -31,6 +44,7 @@ export class City {
     this.physics = physics;
     this.reflection = reflection;
     this.rng = mulberry32(seed);
+    this.anisotropy = anisotropy;
     this.tex = createTextures(anisotropy);
     this.group = new THREE.Group();
     this.group.name = 'city';
@@ -43,8 +57,11 @@ export class City {
     this.blocks = [];
     this.buildings = [];
     this.lampHeads = [];
+    this.benchPoses = {};
+    // elevated highways are planned first so buildings under the connector ramp can be kept low
+    this.flyRoutes = planFlyovers(this.roadCenters);
 
-    this.buildingMaterial = createBuildingMaterial();
+    this.buildingMaterial = createBuildingMaterial(textureSet('concrete_wall_008'));
     this.lampMaterial = new THREE.MeshStandardMaterial({ color: 0x333333, emissive: 0xffd9a0, emissiveIntensity: 0 });
     this.poolMaterial = new THREE.MeshBasicMaterial({
       color: 0xffcf8a,
@@ -58,6 +75,10 @@ export class City {
     this._layout();
     this._buildGround();
     this._buildBlocks();
+    if (this.mallBlock) {
+      this.mall = new Mall(this.group, this, physics, this.mallBlock);
+      this.benchPoses.mall = this.mall.benchPose;
+    }
     this._buildBuildings();
     this._buildRoofDetails();
     this._buildRoadMarkings();
@@ -72,8 +93,39 @@ export class City {
     this.billboards = new Billboards(this.group, this);
     this.neonStrips = buildNeonStrips(this.group, this);
     this.landmarks = buildLandmarks(this.group, this, physics);
-    buildStreetProps(this.group, this, physics);
+    this.streetProps = buildStreetProps(this.group, this, physics);
     this.masts = buildRooftopMasts(this.group, this);
+    this.facades = buildFacades(this.group, this);
+    this.flyovers = new Flyovers(this.group, this, physics, this.flyRoutes);
+    this.benchPoses.flyover = this.flyovers.benchPose;
+    this.skyways = new Skyways(this.group, this, physics);
+    // soft AO strips along the foot of every building (plus anything that registered `aoRects`)
+    const lotY = CITY.curbHeight + 0.04;
+    this.aoRects = this.aoRects || [];
+    // (towers rising out of a podium get theirs on the podium roof)
+    for (const b of this.buildings) this.aoRects.push({ x: b.x, z: b.z, w: b.w, d: b.d, y: b.signBase ?? lotY });
+    // (no square contact-shadow decals under the round flyover / monorail columns: they read as dark rectangles)
+    if (this.mall) this.aoRects.push(this.mall.aoRect);
+    this.contactShadows = buildContactShadows(this.group, this.aoRects);
+    // split the heavy city-wide instanced meshes into ~260 m chunks: per-chunk frustum culling (main + shadow)
+    const replaced = chunkGroup(this.group, { cell: 260, minTris: 15000 });
+    if (this.trees) this.trees.meshes = this.trees.meshes.flatMap((m) => replaced.get(m) || [m]);
+    const bm = replaced.get(this.buildingMesh);
+    if (bm) this.buildingMesh = bm[0];
+    this.buildingMeshes = bm || [this.buildingMesh];
+    // layer 2: small props, facade details and trees: drawn by the main camera (and they cast shadows) but
+    // skipped by the wet-road reflection pass and the glass reflection probe (barely visible there)
+    const trees = new Set(this.trees?.meshes || []);
+    this.group.traverse((o) => {
+      if (o.userData.detailShadow || trees.has(o)) o.layers.set(2);
+    });
+  }
+
+  // Low quality: small props / facade details stop casting sun shadows (the shadow pass is vertex bound there)
+  setDetailShadows(on) {
+    this.group.traverse((o) => {
+      if (o.userData.detailShadow) o.castShadow = on;
+    });
   }
 
   blockAt_(x, z) {
@@ -103,6 +155,7 @@ export class City {
     this.hazeMaterial.uniforms.uOpacity.value = n * (0.05 + 0.12 * rain);
     this.neonStrips.setNight(n);
     this.landmarks.setNight(n);
+    this.facades?.setNight(n);
     this.trees?.setNight(n);
     this._night = n;
   }
@@ -173,6 +226,7 @@ export class City {
 
   _layout() {
     const rng = this.rng;
+    const srng = mulberry32(4711); // facade styles (separate stream: the street layout stays the same)
     const half = CITY.size / 2;
     const center = Math.floor(CITY.blocks / 2);
     for (let i = 0; i < CITY.blocks; i++) {
@@ -184,6 +238,13 @@ export class City {
         const type = isHospital ? 'hospital' : isStation ? 'police' : !isSpawn && rng() < 0.1 ? 'park' : 'buildings';
         const block = { i, j, ...b, type };
         this.blocks.push(block);
+        // the mall block: its lots are still drawn below (same random sequence -> the rest of the city keeps
+        // its layout) but no buildings are created
+        const isMall = i === MALL_BLOCK[0] && j === MALL_BLOCK[1];
+        if (isMall) {
+          block.type = 'mall';
+          this.mallBlock = block;
+        }
         if (isHospital) {
           this._layoutHospital(block);
           continue;
@@ -220,11 +281,59 @@ export class City {
             if (tower) h *= 1.5;
             h = Math.max(7, h);
             const color = tower && rng() < 0.7 ? pick(rng, GLASS_COLORS) : pick(rng, BUILDING_COLORS);
-            this.buildings.push({ x, z, w, d, h, color });
+            if (isMall) continue;
+            // keep clear of the flyover connector (lower the building, or leave the lot as a plaza)
+            const clear = flyoverClearance(this.flyRoutes, x - w / 2, z - d / 2, x + w / 2, z + d / 2);
+            if (clear < 7) continue;
+            h = Math.min(h, clear);
+            this._addBuilding(srng, { x, z, w, d, h, color });
           }
         }
       }
     }
+  }
+
+  // Facade style + massing for one lot: a single block, or a low podium (shops) wrapped around the base of a
+  // narrower tower. Styles: [window-cell width, floor height, skin (0 punched, 1 curtain, 2 ribbon), 0].
+  _addBuilding(r, b) {
+    const tall = b.h > 34;
+    const roll = r();
+    const skin = tall ? (roll < 0.45 ? 1 : roll < 0.8 ? 2 : 0) : roll < 0.3 ? 2 : 0;
+    const floorH = skin === 1 ? 3.8 : 3.1 + r() * 0.8;
+    const cell = skin === 1 ? 1.5 + r() * 0.6 : 1.8 + r() * 1.8;
+    const fins = tall && skin !== 2 && r() < 0.45;
+    const crown = b.h > 75 && r() < 0.6;
+    let podium = null;
+    if (tall && Math.min(b.w, b.d) > 17 && r() < 0.6) {
+      const inset = 2.5 + r() * 1.5;
+      const floors = 1 + Math.floor(r() * 3);
+      const pStyle = [2.6 + r() * 0.8, 3.6, r() < 0.5 ? 2 : 0, 0];
+      podium = { x: b.x, z: b.z, w: b.w, d: b.d, h: 4.6 + floors * 3.6 + 0.6, color: pick(r, PODIUM_COLORS), kind: 'podium' };
+      podium.style = this._fitStyle(pStyle, podium.w, podium.d);
+      b.w -= inset * 2;
+      b.d -= inset * 2;
+      b.signBase = podium.h;
+      b.kind = 'tower';
+      this.buildings.push(podium);
+    }
+    b.style = this._fitStyle([cell, floorH, skin, 0], b.w, b.d);
+    b.fins = fins;
+    b.crown = crown;
+    this.buildings.push(b);
+  }
+
+  // nudge the target cell width so the shader's round(usable / cell) can't flip on a float rounding edge
+  // (fins and other geometry are placed from the same numbers on the CPU)
+  _fitStyle(style, w, d) {
+    for (let k = 0; k < 8; k++) {
+      const ok = [w, d].every((len) => {
+        const q = Math.max(len - FACADE_MARGIN * 2, 1) / style[0];
+        return Math.abs((q % 1) - 0.5) > 0.06;
+      });
+      if (ok) break;
+      style[0] *= 1.037;
+    }
+    return style;
   }
 
   _layoutHospital(b) {
@@ -317,19 +426,19 @@ export class City {
 
   _buildGround() {
     const t = this.tex;
-    const rep = CITY.size / 16; // one asphalt tile per 16 m
+    // photo asphalt (4.5 m per tile) with a large-scale macro variation on top; procedural fallback
+    const photo = pbrMaps('asphalt_04', CITY.size / 4.5, this.anisotropy);
+    const rep = CITY.size / 16; // procedural: one asphalt tile per 16 m
     const asphalt = new THREE.Mesh(
       new THREE.PlaneGeometry(CITY.size, CITY.size).rotateX(-Math.PI / 2),
-      new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        map: withRepeat(t.asphalt.map, rep),
-        bumpMap: withRepeat(t.asphalt.bump, rep),
-        bumpScale: 1.2,
-        roughness: 0.88,
-      }),
+      new THREE.MeshStandardMaterial(
+        photo
+          ? { color: 0xa2a2a4, ...photo, normalScale: new THREE.Vector2(1.1, 1.1), roughness: 1, aoMapIntensity: 0.7 }
+          : { color: 0xffffff, map: withRepeat(t.asphalt.map, rep), bumpMap: withRepeat(t.asphalt.bump, rep), bumpScale: 1.2, roughness: 0.88 },
+      ),
     );
     asphalt.receiveShadow = true;
-    this._ground(asphalt, { strength: 1, puddles: 1, key: 'wet-road' });
+    this._ground(asphalt, { strength: 1, puddles: 1, key: 'wet-road', macro: t.macro, macroScale: 1 / 90, macroAmt: photo ? 1 : 0.4 });
     this.group.add(asphalt);
 
     const outer = new THREE.Mesh(
@@ -346,42 +455,90 @@ export class City {
     const box = new THREE.BoxGeometry(1, 1, 1);
     const innerSize = CITY.blockSize - CITY.sidewalk * 2;
     const swRep = CITY.blockSize / 4; // 1 m paving slabs, 4 per texture
+    // warm terracotta pavers (2.4 m per photo tile); procedural slabs as fallback
+    const pavers = pbrMaps('concrete_pavers_02', CITY.blockSize / 2.4, this.anisotropy);
     const sidewalks = new THREE.InstancedMesh(
       box,
-      new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        map: withRepeat(t.sidewalk.map, swRep),
-        bumpMap: withRepeat(t.sidewalk.bump, swRep),
-        bumpScale: 1.5,
-        roughness: 0.85,
-      }),
+      new THREE.MeshStandardMaterial(
+        pavers
+          ? { color: 0xf2e6dc, ...pavers, normalScale: new THREE.Vector2(1.2, 1.2), roughness: 1, aoMapIntensity: 0.8 }
+          : { color: 0xffffff, map: withRepeat(t.sidewalk.map, swRep), bumpMap: withRepeat(t.sidewalk.bump, swRep), bumpScale: 1.5, roughness: 0.85 },
+      ),
       n,
     );
     const parks = this.blocks.filter((b) => b.type === 'park');
     const paved = this.blocks.filter((b) => b.type !== 'park');
+    // plazas / forecourts: large granite tiles (3 m per photo tile)
+    const granite = pbrMaps('granite_tile', innerSize / 3, this.anisotropy);
     const lots = new THREE.InstancedMesh(
       box,
-      new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        map: withRepeat(t.concrete.map, innerSize / 8),
-        bumpMap: withRepeat(t.concrete.bump, innerSize / 8),
-        bumpScale: 1,
-        roughness: 0.92,
-      }),
+      new THREE.MeshStandardMaterial(
+        granite
+          ? { color: 0xffffff, ...granite, roughness: 2.2, aoMapIntensity: 0.6 } // (x map: honed, not polished)
+          : { color: 0xffffff, map: withRepeat(t.concrete.map, innerSize / 8), bumpMap: withRepeat(t.concrete.bump, innerSize / 8), bumpScale: 1, roughness: 0.92 },
+      ),
       paved.length,
     );
     const lawns = new THREE.InstancedMesh(
       box,
-      new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        map: withRepeat(t.grass.map, innerSize / 6),
-        bumpMap: withRepeat(t.grass.bump, innerSize / 6),
-        bumpScale: 2,
-        roughness: 1,
-      }),
+      foliageMap('lawn_color')
+        ? new THREE.MeshStandardMaterial({
+            // photo lawn (CC0), 4 m per tile; the grass blades (GrassField) sit on top of it up close
+            color: 0xbcccaa,
+            map: withRepeat(foliageMap('lawn_color'), innerSize / 4),
+            normalMap: withRepeat(foliageMap('lawn_normal'), innerSize / 4),
+            normalScale: new THREE.Vector2(0.8, 0.8),
+            roughness: 0.95,
+          })
+        : new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            map: withRepeat(t.grass.map, innerSize / 6),
+            bumpMap: withRepeat(t.grass.bump, innerSize / 6),
+            bumpScale: 2,
+            roughness: 1,
+          }),
       Math.max(1, parks.length),
     );
     lawns.count = parks.length;
+    if (foliageMap('lawn_color')) {
+      // sharp at grazing angles (high / aerial views) + large-scale colour variation and soft mowing
+      // stripes, so a park still reads as real grass from far away (the photo tile alone goes flat)
+      const lm = lawns.material;
+      lm.map.anisotropy = lm.normalMap.anisotropy = 16;
+      lm.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader
+          .replace('#include <common>', '#include <common>\nvarying vec2 vLawnW;')
+          .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n  vLawnW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xz;');
+        sh.fragmentShader = sh.fragmentShader
+          .replace(
+            '#include <common>',
+            `#include <common>
+            varying vec2 vLawnW;
+            float lawnNoise(vec2 p) {
+              vec2 i = floor(p), f = fract(p);
+              f = f * f * (3.0 - 2.0 * f);
+              float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5);
+              float b = fract(sin(dot(i + vec2(1, 0), vec2(127.1, 311.7))) * 43758.5);
+              float c = fract(sin(dot(i + vec2(0, 1), vec2(127.1, 311.7))) * 43758.5);
+              float d = fract(sin(dot(i + vec2(1, 1), vec2(127.1, 311.7))) * 43758.5);
+              return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+            }`,
+          )
+          .replace(
+            '#include <map_fragment>',
+            `#include <map_fragment>
+            {
+              float n = lawnNoise(vLawnW / 9.0) * 0.6 + lawnNoise(vLawnW / 3.1) * 0.4;
+              // patches: lusher / drier
+              diffuseColor.rgb *= mix(vec3(0.86, 0.95, 0.82), vec3(1.1, 1.06, 0.9), n);
+              // mowing stripes, 4 m wide, very soft
+              float st = smoothstep(-0.25, 0.25, sin(vLawnW.x * 0.785));
+              diffuseColor.rgb *= 0.95 + 0.08 * st;
+            }`,
+          );
+      };
+      lm.customProgramCacheKey = () => 'streetline-lawn';
+    }
     sidewalks.receiveShadow = lots.receiveShadow = lawns.receiveShadow = true;
     const ch = CITY.curbHeight;
 
@@ -399,8 +556,8 @@ export class City {
     paved.forEach((b, k) => place(lots, k, b, innerSize, ch + 0.04));
     parks.forEach((b, k) => place(lawns, k, b, innerSize, ch + 0.06));
     for (const m of [sidewalks, lots, lawns]) m.computeBoundingSphere();
-    this._ground(sidewalks, { strength: 0.85, puddles: 0.45, key: 'wet-walk' });
-    this._ground(lots, { strength: 0.8, puddles: 0.6, key: 'wet-lot' });
+    this._ground(sidewalks, { strength: 0.85, puddles: 0.45, key: 'wet-walk', macro: t.macro, macroScale: 1 / 40, macroAmt: 0.6 });
+    this._ground(lots, { strength: 0.8, puddles: 0.6, key: 'wet-lot', macro: t.macro, macroScale: 1 / 50, macroAmt: 0.5 });
     this.group.add(sidewalks, lots, lawns);
   }
 
@@ -452,6 +609,7 @@ export class City {
         m.setMatrixAt(k, dummy.matrix);
       });
       m.castShadow = true;
+      m.userData.detailShadow = true;
       m.computeBoundingSphere();
       this.group.add(m);
     };
@@ -476,7 +634,11 @@ export class City {
 
   _buildBuildings() {
     const list = this.buildings;
-    const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), this.buildingMaterial, list.length);
+    const geo = new THREE.BoxGeometry(1, 1, 1);
+    const style = new Float32Array(list.length * 4);
+    list.forEach((b, k) => b.style && style.set(b.style, k * 4));
+    geo.setAttribute('aStyle', new THREE.InstancedBufferAttribute(style, 4));
+    const mesh = new THREE.InstancedMesh(geo, this.buildingMaterial, list.length);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     list.forEach((b, k) => {
@@ -572,6 +734,7 @@ export class City {
     const n = lights.length;
     const poleMat = new THREE.MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.6, metalness: 0.5 });
     const poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.13, 6, 6), poleMat, n);
+    poles.userData.detailShadow = true;
     const arms = new THREE.InstancedMesh(new THREE.BoxGeometry(armLen, 0.1, 0.1), poleMat, n);
     const heads = new THREE.InstancedMesh(new THREE.BoxGeometry(0.7, 0.16, 0.36), this.lampMaterial, n);
     const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(11, 11).rotateX(-Math.PI / 2), this.poolMaterial, n);
@@ -636,21 +799,20 @@ export class City {
         });
       }
     }
-    const list = trees.map((t) => ({
-      x: t.x,
-      y: 0.2,
-      z: t.z,
-      s: t.s,
-      rot: rng() * Math.PI * 2,
-      variant: rng() < 0.25 ? 3 : Math.floor(rng() * 3), // broadleaf mix + some conifers in parks
-      tint: rng(),
-    }));
+    const list = trees.map((t) => {
+      const r = rng();
+      // parks: broadleaf mix + some conifers, palms and red ornamentals
+      const variant = r < 0.18 ? 3 : r < 0.36 ? 5 + (r < 0.27 ? 0 : 1) : r < 0.5 ? 7 : Math.floor(rng() * 3);
+      return { x: t.x, y: 0.2, z: t.z, s: t.s, rot: rng() * Math.PI * 2, variant, tint: rng() };
+    });
     for (const t of list) this.physics.addStaticBox(t.x, 1.5, t.z, 0.25 * t.s, 1.5, 0.25 * t.s);
 
-    // street trees along the curb between the street lights (on ~60% of blocks)
+    // street trees along the curb between the street lights (on ~60% of blocks); palms line the avenues
     const inset = 1.0;
     for (const b of this.blocks) {
-      if (b.type === 'park' || rng() > 0.6) continue;
+      const park = b.type === 'park';
+      const treed = !park && rng() <= 0.6;
+      const roads = [b.j, b.j + 1, b.i, b.i + 1]; // road index each side faces (z0, z1, x0, x1)
       for (const t of [20, 40]) {
         const spots = [
           [b.x0 + t, b.z0 + inset],
@@ -658,13 +820,70 @@ export class City {
           [b.x0 + inset, b.z0 + t],
           [b.x1 - inset, b.z0 + t],
         ];
-        for (const [x, z] of spots) {
-          const s = randRange(rng, 0.72, 0.9);
-          const variant = rng() < 0.7 ? 4 : Math.floor(rng() * 3); // mostly open-crowned street trees
+        spots.forEach(([x, z], si) => {
+          const avenue = PALM_AVENUES.has(roads[si]);
+          if (!avenue && !treed) return;
+          let variant;
+          let s;
+          if (avenue) {
+            variant = rng() < 0.5 ? 5 : 6;
+            s = randRange(rng, 0.85, 1.1);
+          } else {
+            const r = rng();
+            variant = r < 0.18 ? 7 : r < 0.75 ? 4 : Math.floor(rng() * 3); // mostly open-crowned street trees
+            s = randRange(rng, 0.72, 0.9);
+          }
           list.push({ x, y: CITY.curbHeight, z, s, rot: rng() * Math.PI * 2, variant, tint: rng() });
           this.physics.addStaticBox(x, 1.5, z, 0.2, 1.5, 0.2);
+        });
+      }
+    }
+    // palm promenade on the beach around the city
+    {
+      const prng = mulberry32(3131);
+      const d = CITY.size / 2 + 9;
+      for (let a = -CITY.size / 2; a <= CITY.size / 2; a += 15) {
+        for (const [x, z] of [[a, -d], [a, d], [-d, a], [d, a]]) {
+          const px = x + (prng() - 0.5) * 3;
+          const pz = z + (prng() - 0.5) * 3;
+          const y = -0.03 + Math.sin(px * 0.07) * Math.cos(pz * 0.05) * 0.18 - 0.1; // (Beach.js dune height)
+          list.push({ x: px, y, z: pz, s: randRange(prng, 0.9, 1.2), rot: prng() * Math.PI * 2, variant: prng() < 0.5 ? 5 : 6, tint: prng() });
+          this.physics.addStaticBox(px, 1.5, pz, 0.25, 1.5, 0.25);
         }
       }
+    }
+    // planter boxes with shrubs: building side of the sidewalk (benches use t = 25) and podium roof terraces
+    this.planters = [];
+    {
+      const prng = mulberry32(2727);
+      const PH = 0.55; // planter height
+      for (const b of this.blocks) {
+        if (b.type !== 'buildings') continue;
+        for (const t of [12.5, 51.5]) {
+          const sides = [
+            [b.x0 + t, b.z0 + 3.3, 0],
+            [b.x0 + t, b.z1 - 3.3, 0],
+            [b.x0 + 3.3, b.z0 + t, Math.PI / 2],
+            [b.x1 - 3.3, b.z0 + t, Math.PI / 2],
+          ];
+          for (const [x, z, yaw] of sides) if (prng() < 0.3) this.planters.push({ x, y: CITY.curbHeight, z, yaw });
+        }
+      }
+      for (const bd of this.buildings) {
+        if (bd.kind !== 'podium') continue;
+        const hx = bd.w / 2 - 1.6;
+        const hz = bd.d / 2 - 1.6;
+        for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+          if (prng() < 0.75) this.planters.push({ x: bd.x + sx * hx, y: bd.h, z: bd.z + sz * hz, yaw: prng() < 0.5 ? 0 : Math.PI / 2 });
+        }
+        if (prng() < 0.5) list.push({ x: bd.x + hx * 0.9, y: bd.h, z: bd.z - hz * 0.2, s: 0.7, rot: prng() * 6.28, variant: 5, tint: prng() });
+      }
+      for (const p of this.planters) {
+        list.push({ x: p.x, y: p.y + PH, z: p.z, s: 1, rot: p.yaw, variant: 8, tint: prng() });
+      }
+      // palm in the mall atrium (under the skylight)
+      const ps = this.mall?.palmSpot;
+      if (ps) list.push({ x: ps.x, y: ps.y, z: ps.z, s: 0.95, rot: 0.6, variant: 5, tint: 0.5 });
     }
     // tree pits (dark soil squares) under street trees
     const pits = list.filter((t) => t.y === CITY.curbHeight);
@@ -694,6 +913,9 @@ export class City {
     this.neonSigns.update(dt, this._night ?? 1);
     this.billboards.update(dt, this._night ?? 1);
     this.masts?.update(dt);
+    this.flyovers?.update(dt, this._night ?? 0);
+    this.skyways?.update(dt, this._night ?? 0);
+    this.mall?.update(dt);
   }
 
   _buildBounds() {

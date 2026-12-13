@@ -19,6 +19,22 @@ const personalFiles = import.meta.glob('../../music/*.{mp3,ogg,m4a,wav,flac,MP3,
 });
 
 const BASE = import.meta.env.BASE_URL || '/';
+
+// tiny IndexedDB helper for the player's own songs: idb('getAll') / idb('put', {name, blob}) / idb('clear')
+function idb(op, value) {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open('streetline-music', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('songs', { keyPath: 'name' });
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const tx = open.result.transaction('songs', op === 'getAll' ? 'readonly' : 'readwrite');
+      const st = tx.objectStore('songs');
+      const req = op === 'put' ? st.put(value) : op === 'clear' ? st.clear() : st.getAll();
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    };
+  });
+}
 const XFADE = 3.5; // seconds, track-to-track crossfade
 const MOOD_XFADE = 2.5; // seconds, crossfade on a gameplay mood switch
 const TARGET_RMS = 0.11; // loudness normalisation target
@@ -99,6 +115,8 @@ export class MusicPlayer {
     const saved = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
     this.wantPlaying = saved.on ?? JSON.parse(localStorage.getItem('streetline.music.on') ?? 'true');
     this.shuffle = saved.shuffle ?? true;
+    this.onlyMine = !!saved.onlyMine; // play only the player's own music (when they have some)
+    this.station = 'cinematic'; // every session starts on the Cinematic station; O / Settings pick another for this session
     this.loudness = saved.loudness || {}; // track id -> measured RMS
     this.listeners = new Set();
     this.decks = [new Deck(this), new Deck(this)];
@@ -155,8 +173,11 @@ export class MusicPlayer {
       return !mime || probe.canPlayType(mime) !== '';
     });
     this.byId = new Map(this.tracks.map((t) => [t.id, t]));
+    await this._loadStoredFiles();
     // preload the first pick so the first gesture starts instantly
-    if (this.tracks.length) this.decks[this.active].load(this.byId.get(this.startupId) || this._pick(this.mood));
+    // first song: the startup track if it fits the starting station, else a pick from that station
+    const first = this.byId.get(this.startupId);
+    if (this.tracks.length) this.decks[this.active].load(first && (!this.station || first.tags.includes(this.station)) ? first : this._pick(this.mood));
     this._notify();
     if (this._started) this.start();
   }
@@ -174,7 +195,60 @@ export class MusicPlayer {
   get moodLabel() {
     return MOOD_LABEL[this.mood] || this.mood;
   }
+  // ---- player-chosen station / song ----
+  // [{ id: null | tag, label }]: Auto + every category that has tracks (+ the player's own music)
+  get stations() {
+    const tags = new Set();
+    for (const t of this.tracks) if (!this.bad.has(t.id)) for (const x of t.tags) tags.add(x);
+    // newest / featured stations first, the player's own music last
+    const featured = ['orchestral', 'electrofunk'];
+    const rest = Object.keys(this.categoryNames).filter((k) => tags.has(k) && !featured.includes(k) && k !== 'personal');
+    const order = [...featured.filter((k) => tags.has(k)), ...rest, ...(tags.has('personal') ? ['personal'] : [])];
+    return [{ id: null, label: 'Auto (follows the action)' }, ...order.map((k) => ({ id: k, label: this.categoryNames[k] || k }))];
+  }
+
+  get stationLabel() {
+    return this.station ? this.categoryNames[this.station] || this.station : 'Auto';
+  }
+
+  setStation(id) {
+    this.station = id || null;
+    this.bags = {};
+    this._save();
+    // switch now: crossfade into the new station (or just queue it if the radio is off)
+    if (this.hasTracks) {
+      if (this.playing) this._crossfadeTo(this._pick(this.mood), 1.2);
+      else this.decks[this.active].load(this._pick(this.mood));
+    }
+    this._notify();
+  }
+
+  cycleStation(dir = 1) {
+    const list = this.stations;
+    const i = list.findIndex((s) => s.id === this.station);
+    this.setStation(list[(i + dir + list.length) % list.length].id);
+    return this.stationLabel;
+  }
+
+  // play one specific song now
+  playTrack(id) {
+    const t = this.byId?.get(id);
+    if (!t) return;
+    if (this.station && !t.tags.includes(this.station)) {
+      this.station = null;
+      this.bags = {};
+      this._save();
+    }
+    if (this.playing) this._crossfadeTo(t, 1.2);
+    else {
+      this.decks[this.active].load(t);
+      this.play();
+    }
+    this._notify();
+  }
+
   get categoryLabel() {
+    if (this.station) return this.stationLabel;
     const t = this.decks[this.active].track;
     if (!t) return this.moodLabel;
     const want = this.moods[this.mood] || [];
@@ -188,7 +262,7 @@ export class MusicPlayer {
     for (const fn of this.listeners) fn(this);
   }
   _save() {
-    localStorage.setItem(LS_KEY, JSON.stringify({ on: this.wantPlaying, shuffle: this.shuffle, loudness: this.loudness }));
+    localStorage.setItem(LS_KEY, JSON.stringify({ on: this.wantPlaying, shuffle: this.shuffle, onlyMine: this.onlyMine, loudness: this.loudness }));
   }
 
   // first user gesture (autoplay unlock)
@@ -264,9 +338,75 @@ export class MusicPlayer {
     this.audio.music.gain.setTargetAtTime(v, t, 0.3);
   }
 
+  // ---- the player's own music, added in Settings (kept in IndexedDB, never uploaded anywhere) ----
+  async _loadStoredFiles() {
+    try {
+      for (const { name, blob } of await idb('getAll')) this._addPersonal(name, URL.createObjectURL(blob));
+    } catch (e) {
+      console.warn('[music] could not read saved songs', e);
+    }
+  }
+
+  _addPersonal(fileName, url) {
+    const name = fileName.replace(/\.[^.]+$/, '');
+    const id = `personal:${name}`;
+    if (this.byId?.has(id)) return null;
+    const [artist, title] = name.includes(' - ') ? name.split(' - ', 2) : ['Your music', name];
+    const t = { id, title, artist, tags: ['personal'], gain: 1, license: 'personal', url };
+    this.tracks.push(t);
+    this.byId?.set(id, t);
+    return t;
+  }
+
+  // File objects from an <input type=file>: stored locally and added to the radio right away
+  async addFiles(files) {
+    let n = 0;
+    for (const f of files) {
+      if (!f.type.startsWith('audio/')) continue;
+      if (!this._addPersonal(f.name, URL.createObjectURL(f))) continue;
+      n++;
+      try {
+        await idb('put', { name: f.name, blob: f });
+      } catch (e) {
+        console.warn('[music] could not save', f.name, e);
+      }
+    }
+    this.bags = {};
+    this._notify();
+    return n;
+  }
+
+  async clearMyFiles() {
+    try {
+      await idb('clear');
+    } catch {}
+    this.tracks = this.tracks.filter((t) => !t.url.startsWith('blob:'));
+    this.byId = new Map(this.tracks.map((t) => [t.id, t]));
+    this.bags = {};
+    this._notify();
+  }
+
+  get myTrackCount() {
+    return this.tracks.filter((t) => t.tags.includes('personal')).length;
+  }
+
+  setOnlyMine(on) {
+    this.onlyMine = on;
+    this.bags = {};
+    this._save();
+    this._notify();
+  }
+
   // ---- selection ----
   _pool(mood) {
-    const cats = this.moods[mood] || [];
+    // a chosen station overrides the mood (falls back to everything if it has no playable tracks)
+    if (this.station) {
+      const st = this.tracks.filter((t) => !this.bad.has(t.id) && t.tags.includes(this.station));
+      if (st.length) return st;
+    }
+    const cats = [...(this.moods[mood] || []), 'personal']; // the player's own songs fit every mood
+    const mine = this.tracks.filter((t) => !this.bad.has(t.id) && t.tags.includes('personal'));
+    if (this.onlyMine && mine.length) return mine;
     let pool = this.tracks.filter((t) => !this.bad.has(t.id) && t.tags.some((x) => cats.includes(x)));
     if (!pool.length) pool = this.tracks.filter((t) => !this.bad.has(t.id));
     return pool;
@@ -451,13 +591,15 @@ export class MusicPlayer {
     this._notify();
     const cur = this.decks[this.active].track;
     const cats = this.moods[mood] || [];
-    // keep the current song if it already fits the new mood (no needless interruption)
-    // the startup song always plays to the end, whatever the mood
-    if (cur && (cur.id === this.startupId || cur.tags.some((x) => cats.includes(x)))) {
+    // songs always play to the end: a mood change only decides what comes next
+    // (only when nothing is playing yet does it start a fitting song right away)
+    console.info(`[music] mood ${prev} -> ${mood}`);
+    if (cur || !this.wantPlaying) {
+      this.bags[mood] = null;
       this._preloadNext();
       return;
     }
-    console.info(`[music] mood ${prev} -> ${mood}`);
+    void cats;
     this._crossfadeTo(this._pick(mood), MOOD_XFADE);
   }
 }

@@ -5,7 +5,8 @@ import { Pedestrian, ringCorner } from './Pedestrian.js';
 import { CrowdRenderer } from '../characters/CrowdRenderer.js';
 import { SpeechBubbles, pickLine } from './Chatter.js';
 
-const MAX_PEDS = 96;
+const MAX_PEDS = 220; // pool size; how many are active is set by the Crowd density setting
+export const CROWD_LEVELS = { low: 60, normal: 110, high: 160, max: 220 };
 const COP_SLOTS = 18;
 const DESPAWN_DIST = 170;
 
@@ -33,9 +34,22 @@ export class PedestrianManager {
     this.civilians = this.peds.slice(0, MAX_PEDS);
     this.officerSlots = this.peds.slice(MAX_PEDS);
     this.recycleTimer = 0;
-    this.maxActive = MAX_PEDS;
+    // bench seats (two per bench): standing point at the seat's front edge + facing yaw
+    this.seats = [];
+    for (const [x, z, yaw] of game.city.streetProps?.bench || []) {
+      const c = Math.cos(yaw);
+      const s = Math.sin(yaw);
+      for (const lx of [-0.42, 0.42]) {
+        const lz = 0.27; // hips end up just behind the seat centre, knees past the front edge
+        // approach via the bench end on the same side, so nobody walks through the bench
+        const ex = Math.sign(lx) * 1.25;
+        this.seats.push({ x: x + c * lx + s * lz, z: z - s * lx + c * lz, ax: x + c * ex + s * 0.35, az: z - s * ex + c * 0.35, yaw, taken: null });
+      }
+    }
+    this.cap = CROWD_LEVELS[game.settings.crowd] ?? CROWD_LEVELS.normal;
+    this.maxActive = this.cap;
     this.bubbles = null; // street-chatter subtitles are turned off
-    for (const p of this.civilians) this.spawn(p, 6, 120, false);
+    for (let k = 0; k < this.cap; k++) this.spawn(this.civilians[k], 6, 120, false);
   }
 
   // Police officers share the pedestrian pool (rendering, bullets, car impacts).
@@ -61,6 +75,7 @@ export class PedestrianManager {
   }
 
   deactivate(p) {
+    p.releaseSeat?.();
     p.active = false;
     this.renderer.hide(p.index);
   }
@@ -87,7 +102,7 @@ export class PedestrianManager {
   }
 
   spawn(ped, minD, maxD, preferBehind) {
-    const pp = this.game.player.position;
+    const pp = this.game.streamCenter || this.game.player.position;
     const cam = this.game.camera;
     cam.getWorldDirection(_camFwd);
     const bi = Math.floor((pp.x - CITY.origin) / CITY.cell);
@@ -279,7 +294,7 @@ export class PedestrianManager {
     // player bumping into pedestrians on foot
     if (!player.inVehicle && !player.dead) {
       for (const p of this.peds) {
-        if (!p.active || !p.upright) continue;
+        if (!p.active || !p.upright || p.act === 'sit') continue; // (seated: the bench collider stops the player)
         const dx = p.pos.x - player.position.x;
         const dz = p.pos.z - player.position.z;
         const d = Math.hypot(dx, dz);
@@ -291,19 +306,38 @@ export class PedestrianManager {
     }
   }
 
+  // nearest free bench seat within `range` m of the ped (claimed for them), or null
+  claimSeat(p, range = 16) {
+    let best = null;
+    let bd = range * range;
+    for (const s of this.seats) {
+      if (s.taken) continue;
+      const d = (s.x - p.pos.x) ** 2 + (s.z - p.pos.z) ** 2;
+      if (d < bd) (bd = d), (best = s);
+    }
+    if (best) best.taken = p;
+    return best;
+  }
+
+  // Crowd density setting (Settings > World). Extra pedestrians stream in / retire out of sight.
+  setDensity(level) {
+    this.cap = CROWD_LEVELS[level] ?? CROWD_LEVELS.normal;
+    this.maxActive = this.cap;
+  }
+
   // Adaptive population: lower the cap if frames get slow, raise it again when there's headroom.
   setFrameTime(ms) {
     this._ftAcc = (this._ftAcc || 0) + 1;
     this._ftAvg = (this._ftAvg ?? ms) * 0.95 + ms * 0.05;
     if (this._ftAcc < 60) return;
     this._ftAcc = 0;
-    if (this._ftAvg > 24) this.maxActive = Math.max(36, this.maxActive - 6);
-    else if (this._ftAvg < 17) this.maxActive = Math.min(MAX_PEDS, this.maxActive + 4);
+    if (this._ftAvg > 24) this.maxActive = Math.max(Math.min(36, this.cap), this.maxActive - 6);
+    else if (this._ftAvg < 17) this.maxActive = Math.min(this.cap, this.maxActive + 4);
   }
 
   // Pair up nearby idle pedestrians for a chat (checked a few times a second).
   _pairUp() {
-    const pp = this.game.player.position;
+    const pp = this.game.streamCenter || this.game.player.position;
     const list = this.civilians;
     for (let i = 0; i < list.length; i++) {
       const a = list[i];
@@ -332,7 +366,7 @@ export class PedestrianManager {
   }
 
   update(dt) {
-    const pp = this.game.player.position;
+    const pp = this.game.streamCenter || this.game.player.position;
     CrowdRenderer.night = this.game.environment?.night || 0;
     this._frame = (this._frame || 0) + 1;
     let near = 0;
@@ -354,7 +388,7 @@ export class PedestrianManager {
     this._pairTimer = (this._pairTimer || 0) - dt;
     if (this._pairTimer <= 0) {
       this._pairTimer = 0.5;
-      this._pairUp();
+      // (paired street conversations are disabled: they read badly with the stock animations)
     }
     this.bubbles?.update(dt, this.game.camera);
     // dead officers free their slot after a while
@@ -365,15 +399,19 @@ export class PedestrianManager {
     this.recycleTimer -= dt;
     if (this.recycleTimer <= 0) {
       this.recycleTimer = 0.5;
-      const pp = this.game.player.position;
-      let budget = 4;
+      const pp = this.game.streamCenter || this.game.player.position;
+      this.game.camera.getWorldDirection(_camFwd);
+      let budget = 8;
       let active = 0;
       for (const p of this.civilians) if (p.active) active++;
       for (const p of this.civilians) {
         if (budget <= 0) break;
         const d = p.active ? Math.hypot(p.pos.x - pp.x, p.pos.z - pp.z) : Infinity;
         const far = d > DESPAWN_DIST || (p.state === 'dead' && p.deadTime > 30 && d > 40);
-        if (p.active && far && active > this.maxActive) {
+        // over the cap: retire far pedestrians, or ones out of view beyond 60 m (behind the camera)
+        const cam = this.game.camera;
+        const behind = (p.pos.x - cam.position.x) * _camFwd.x + (p.pos.z - cam.position.z) * _camFwd.z < 0;
+        if (p.active && active > this.maxActive && (far || (d > 60 && behind && p.state !== 'dead'))) {
           // over the cap: retire distant pedestrians instead of respawning them
           p.endSocial?.();
           this.deactivate(p);

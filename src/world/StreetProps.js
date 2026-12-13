@@ -15,9 +15,9 @@ const bx = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, 
 
 function propGeometries() {
   return {
-    bin: mergeGeometries([cyl(0.3, 0.27, 0.85, 0.43), cyl(0.33, 0.33, 0.08, 0.89), bx(0.06, 0.06, 0.3, 0, 0.95, 0)]),
-    hydrant: mergeGeometries([cyl(0.13, 0.15, 0.6, 0.3), cyl(0.16, 0.16, 0.08, 0.62), cyl(0.07, 0.11, 0.14, 0.72), bx(0.38, 0.09, 0.09, 0, 0.42, 0)]),
-    bollard: mergeGeometries([cyl(0.09, 0.1, 0.85, 0.425, 8), cyl(0.1, 0.1, 0.06, 0.88, 8)]),
+    bin: mergeGeometries([cyl(0.3, 0.27, 0.85, 0.43, 8), cyl(0.33, 0.33, 0.08, 0.89, 8), bx(0.06, 0.06, 0.3, 0, 0.95, 0)]),
+    hydrant: mergeGeometries([cyl(0.13, 0.15, 0.6, 0.3, 8), cyl(0.16, 0.16, 0.08, 0.62, 8), cyl(0.07, 0.11, 0.14, 0.72, 6), bx(0.38, 0.09, 0.09, 0, 0.42, 0)]),
+    bollard: mergeGeometries([cyl(0.09, 0.1, 0.85, 0.425, 6), cyl(0.1, 0.1, 0.06, 0.88, 6)]),
     bench: mergeGeometries([
       bx(1.7, 0.06, 0.45, 0, 0.45, 0),
       bx(1.7, 0.42, 0.05, 0, 0.72, -0.2),
@@ -25,6 +25,9 @@ function propGeometries() {
       bx(0.06, 0.45, 0.4, 0.75, 0.22, 0),
     ]),
     crate: mergeGeometries([bx(0.95, 0.85, 0.95, 0, 0.425, 0), bx(1.0, 0.1, 1.0, 0, 0.05, 0)]),
+    // concrete planter: body + rim + dark soil
+    planter: mergeGeometries([bx(2.2, 0.5, 0.8, 0, 0.25, 0), bx(2.3, 0.08, 0.9, 0, 0.52, 0)]),
+    soil: bx(2.05, 0.04, 0.65, 0, 0.54, 0),
   };
 }
 
@@ -44,8 +47,8 @@ export function buildStreetProps(group, city, physics) {
     for (const s of sides) {
       if (rng() < 0.65) items.bin.push([...s.at(rng() < 0.5 ? 15 : 46, 0.75), s.yaw]);
       if (rng() < 0.35) items.hydrant.push([...s.at(33.5, 0.6), s.yaw]);
-      if (b.type !== 'park' && rng() < 0.3) items.bench.push([...s.at(25, 3.25), s.yaw + Math.PI]);
-      if (b.type === 'park' && rng() < 0.7) items.bench.push([...s.at(rng() < 0.5 ? 18 : 44, 3.4), s.yaw + Math.PI]);
+      if (b.type !== 'park' && rng() < 0.3) items.bench.push([...s.at(25, 3.25), s.yaw]); // street benches face the road
+      if (b.type === 'park' && rng() < 0.7) items.bench.push([...s.at(rng() < 0.5 ? 18 : 44, 3.4), s.yaw + Math.PI]); // park benches face into the park
       if (b.type === 'buildings' && rng() < 0.4) {
         const t = 12 + rng() * (S - 24);
         const n = 1 + Math.floor(rng() * 3);
@@ -61,6 +64,12 @@ export function buildStreetProps(group, city, physics) {
     }
   }
 
+  // planters: City._buildParks picks their spots (shrubs on top are tree instances); y may be a roof
+  for (const p of city.planters || []) {
+    items.planter ||= [];
+    items.planter.push([p.x, p.z, p.yaw, p.y]);
+  }
+  if (items.planter) items.soil = items.planter;
   const geos = propGeometries();
   const mats = {
     bin: new THREE.MeshStandardMaterial({ color: 0x2f4a3a, roughness: 0.6, metalness: 0.3 }),
@@ -68,22 +77,27 @@ export function buildStreetProps(group, city, physics) {
     bollard: new THREE.MeshStandardMaterial({ color: 0x3b3f46, roughness: 0.5, metalness: 0.6 }),
     bench: new THREE.MeshStandardMaterial({ color: 0x6a4a30, roughness: 0.8 }),
     crate: new THREE.MeshStandardMaterial({ color: 0x8a6a42, roughness: 0.9 }),
+    planter: new THREE.MeshStandardMaterial({ color: 0xbab3a6, roughness: 0.85 }),
+    soil: new THREE.MeshStandardMaterial({ color: 0x2e2419, roughness: 1 }),
   };
-  const half = { bin: [0.3, 0.45], hydrant: [0.15, 0.4], bollard: [0.1, 0.45], bench: [0.85, 0.4], crate: [0.48, 0.45] };
+  const half = { bin: [0.3, 0.45], hydrant: [0.15, 0.4], bollard: [0.1, 0.45], bench: [0.85, 0.4], crate: [0.48, 0.45], planter: [1.15, 0.28] };
   const dummy = new THREE.Object3D();
   for (const [type, list] of Object.entries(items)) {
     if (!list.length) continue;
     const mesh = new THREE.InstancedMesh(geos[type], mats[type], list.length);
-    list.forEach(([x, z, yaw], k) => {
-      dummy.position.set(x, y, z);
+    list.forEach(([x, z, yaw, py], k) => {
+      const by = py ?? y;
+      dummy.position.set(x, by, z);
       dummy.rotation.set(0, yaw, 0);
       dummy.updateMatrix();
       mesh.setMatrixAt(k, dummy.matrix);
+      if (!half[type]) return; // (soil: visual only)
       const [hw, hh] = half[type];
-      const hd = type === 'bench' ? 0.25 : hw;
-      physics.addStaticBox(x, y + hh, z, Math.abs(Math.cos(yaw)) > 0.5 ? hw : hd, hh, Math.abs(Math.cos(yaw)) > 0.5 ? hd : hw);
+      const hd = type === 'bench' ? 0.25 : type === 'planter' ? 0.42 : hw;
+      physics.addStaticBox(x, by + hh, z, Math.abs(Math.cos(yaw)) > 0.5 ? hw : hd, hh, Math.abs(Math.cos(yaw)) > 0.5 ? hd : hw);
     });
-    mesh.castShadow = type !== 'bollard';
+    mesh.castShadow = type !== 'bollard' && type !== 'soil';
+    mesh.userData.detailShadow = mesh.castShadow;
     mesh.receiveShadow = true;
     mesh.computeBoundingSphere();
     group.add(mesh);

@@ -5,6 +5,8 @@ import { VehicleModel, VEHICLE_TYPES } from '../vehicles/VehicleModel.js';
 import { TankModel } from '../vehicles/tank/TankModel.js';
 import { TankGun } from '../vehicles/tank/TankGun.js';
 import { realtimeBase, PUBLIC_REALTIME } from './realtime.js';
+import { Chat } from '../ui/Chat.js';
+import { PLAYER_COLORS } from '../ui/Minimap.js';
 
 // Multiplayer client: connects to the room server (server/multiplayer.js), streams our state at 15 Hz,
 // renders remote players ~100 ms in the past with snapshot interpolation, shares gunfire / explosions /
@@ -45,6 +47,7 @@ class RemotePlayer {
     this.tag = document.createElement('div');
     this.tag.className = 'mp-tag';
     this.tag.textContent = name;
+    this.tag.style.color = PLAYER_COLORS[id % PLAYER_COLORS.length]; // same colour as the minimap blip
     game.multiplayer.tagRoot.appendChild(this.tag);
   }
 
@@ -259,6 +262,7 @@ export class Multiplayer {
     this.tagRoot = document.createElement('div');
     this.tagRoot.id = 'mp-tags';
     document.body.appendChild(this.tagRoot);
+    this.chat = new Chat(game, this);
 
     // forward our own gameplay events to the room
     const ev = game.events;
@@ -306,6 +310,7 @@ export class Multiplayer {
 
   connect({ server, ip, room, name, mode }) {
     this.disconnect();
+    this.myName = name || 'Player';
     const base = this.serverURL(ip || server);
     const url = `${base}/mp?room=${encodeURIComponent(room || 'lobby')}&name=${encodeURIComponent(name || 'Player')}&look=${encodeURIComponent(this.game.player?.look || '')}${
       mode ? `&mode=${mode}` : ''
@@ -361,6 +366,7 @@ export class Multiplayer {
     this._clearRemotes();
     this.status = 'offline';
     this.id = null;
+    this.chat?.clear();
     this._changed();
   }
 
@@ -370,6 +376,7 @@ export class Multiplayer {
   }
 
   _changed() {
+    this.chat?._refresh();
     this.onChange?.();
   }
 
@@ -393,12 +400,14 @@ export class Multiplayer {
       case 'join':
         this.remotes.set(m.id, new RemotePlayer(g, m.id, m.name, m.look));
         g.hud?.toast?.(`${m.name} joined`);
+        this.chat.system(`${m.name} joined`);
         this._changed();
         break;
       case 'leave': {
         const r = this.remotes.get(m.id);
         if (r) {
           g.hud?.toast?.(`${r.name} left`);
+          this.chat.system(`${r.name} left`);
           r.dispose();
           this.remotes.delete(m.id);
         }
@@ -413,6 +422,9 @@ export class Multiplayer {
         this.status = 'error';
         this.error = m.message;
         this._changed();
+        break;
+      case 'chat':
+        if (typeof m.text === 'string') this.chat.add(this.remotes.get(m.id)?.name || String(m.name || 'Player'), m.text.slice(0, 160));
         break;
       case 's':
         this.remotes.get(m.id)?.push(m, now);
@@ -531,6 +543,7 @@ export class Multiplayer {
   }
 
   update(dt) {
+    this.chat.update();
     if (!this.online) return;
     const g = this.game;
     const now = performance.now() / 1000;

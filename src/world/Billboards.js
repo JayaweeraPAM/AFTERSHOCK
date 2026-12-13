@@ -12,7 +12,6 @@ const TW = 512;
 const TH = 256;
 
 const ADS = [
-  { bg: ['#0b1f4a', '#1e6bff'], t: 'AEROLUX', s: 'FLY FURTHER', fg: '#fff', shape: 'wing' },
   { bg: ['#ff2a6d', '#ff9a3c'], t: 'ZEPHYR', s: 'SODA • ICE COLD', fg: '#fff', shape: 'circle' },
   { bg: ['#101010', '#2b2b2b'], t: 'NOVA X', s: 'THE NEW PHONE', fg: '#ffd23a', shape: 'phone' },
   { bg: ['#00c389', '#007a5a'], t: 'VERDE', s: 'FRESH EVERY DAY', fg: '#fff', shape: 'leaf' },
@@ -24,7 +23,6 @@ const ADS = [
   { bg: ['#1a1a2e', '#e94560'], t: 'NIGHTRUN', s: 'SNEAKERS', fg: '#fff', shape: 'stripe' },
   { bg: ['#0f0f0f', '#3d3d3d'], t: 'CROSSTOWN', s: 'NEWS  •  TRAFFIC  •  WEATHER', fg: '#ff8a2a', shape: 'ticker' },
   { bg: ['#2f7a46', '#9be15d'], t: 'GREEN BANK', s: 'SAVE SMARTER', fg: '#fff', shape: 'ring' },
-  { bg: ['#4d7cff', '#a855ff'], t: 'HYPERNET', s: '10 GIG FIBER', fg: '#fff', shape: 'bars' },
   { bg: ['#202020', '#c0c0c0'], t: 'KROMA', s: 'WATCHES', fg: '#fff', shape: 'ring' },
   { bg: ['#ff3355', '#2a0a12'], t: 'ROXY', s: 'LIVE • TONIGHT', fg: '#fff', shape: 'star' },
   { bg: ['#00b3c7', '#00566b'], t: 'AQUA', s: 'SPRING WATER', fg: '#fff', shape: 'wave' },
@@ -104,21 +102,22 @@ export class Billboards {
         #include <common>
         #include <fog_pars_vertex>
         attribute vec4 aData; attribute vec2 aSize;
-        varying vec2 vUv; varying vec4 vData; varying vec2 vSize;
+        varying vec2 vUv; varying vec4 vData; varying vec2 vSize; varying float vDist;
         void main() {
           vUv = uv; vData = aData; vSize = aSize;
           vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
           gl_Position = projectionMatrix * mvPosition;
+          vDist = -mvPosition.z;
           #include <fog_vertex>
         }`,
       fragmentShader: /* glsl */ `
         #include <common>
         #include <fog_pars_fragment>
         uniform sampler2D tAtlas; uniform float uTime; uniform float uBright;
-        varying vec2 vUv; varying vec4 vData; varying vec2 vSize;
+        varying vec2 vUv; varying vec4 vData; varying vec2 vSize; varying float vDist;
         // explicit gradients: the per-cell atlas offset would otherwise break mip selection (sparkle)
         vec3 ad(float k, vec2 uv, vec2 dx, vec2 dy) {
-          k = mod(k, 16.0);
+          k = mod(k, ${ADS.length}.0); // cycle only the ads that exist
           vec2 cell = vec2(mod(k, 4.0), 3.0 - floor(k / 4.0));
           return textureGrad(tAtlas, (cell + clamp(uv, 0.004, 0.996)) / 4.0, dx, dy).rgb;
         }
@@ -129,8 +128,13 @@ export class Billboards {
           // horizontal wipe in the last 6% of each period
           float wipe = smoothstep(0.94, 1.0, f);
           vec2 uv = vUv;
-          vec2 dx = dFdx(vUv) / 4.0;
-          vec2 dy = dFdy(vUv) / 4.0;
+          // pre-filter: sample ~1 mip softer than the raw derivatives so small text doesn't sparkle /
+          // crawl at a distance (the bloom pass was amplifying that shimmer into visible noise)
+          // (stronger with distance: the internal render runs below native resolution on Low / Medium,
+          // so fine bars / stripes in the art crawl unless they're pre-filtered away)
+          float far = smoothstep(20.0, 70.0, vDist);
+          vec2 dx = dFdx(vUv) / 4.0 * mix(1.8, 5.0, far);
+          vec2 dy = dFdy(vUv) / 4.0 * mix(1.8, 5.0, far);
           vec3 a = ad(vData.x + slot, uv, dx, dy);
           vec3 b = ad(vData.x + slot + 1.0, uv, dx, dy);
           vec3 col = uv.x < wipe ? b : a;
@@ -139,14 +143,17 @@ export class Billboards {
           vec2 g = abs(fract(px) - 0.5);
           // the grid is only resolvable up close: fade it out well before it aliases into noise
           // (fully gone by ~6 screen pixels per LED; below that it moires on any camera movement)
-          float fw = smoothstep(0.06, 0.17, length(fwidth(px)));
-          float led = mix(smoothstep(0.5, 0.32, max(g.x, g.y)) * 0.22 + 0.78, 0.9, fw);
-          col *= led * uBright;
+          float fw = smoothstep(0.03, 0.09, length(fwidth(px)));
+          float led = mix(smoothstep(0.5, 0.32, max(g.x, g.y)) * 0.22 + 0.78, 0.9, max(fw, far));
+          // far away: stay just under the bloom threshold, so thin bright details (rays, yellow text)
+          // don't feed the half-res bloom and sparkle frame to frame
+          col *= led * mix(uBright, min(uBright, 0.95), far);
+          col = mix(col, min(col, vec3(0.92)), far);
           // dark bezel
           vec2 e = min(vUv, 1.0 - vUv) * vSize;
           col *= smoothstep(0.05, 0.18, min(e.x, e.y));
           #ifdef USE_FOG
-            col = mix(col, fogColor, smoothstep(fogNear, fogFar, vFogDepth) * 0.85);
+            col = mix(col, fogColor, aerialFogFactor() * 0.85);
           #endif
           gl_FragColor = vec4(col, 1.0);
         }`,
@@ -160,7 +167,7 @@ export class Billboards {
       dummy.scale.set(it.w, it.h, 1);
       dummy.updateMatrix();
       mesh.setMatrixAt(k, dummy.matrix);
-      data.set([Math.floor(rng() * 16), rng() * 10, randRange(rng, 6, 11), 9], k * 4);
+      data.set([Math.floor(rng() * ADS.length), rng() * 10, randRange(rng, 6, 11), 9], k * 4);
       size.set([it.w, it.h], k * 2);
     });
     geo.setAttribute('aData', new THREE.InstancedBufferAttribute(data, 4));
@@ -198,7 +205,7 @@ export class Billboards {
         const tz = nx;
         const yaw = Math.atan2(nx, nz);
         // one or two stacked screens, starting above the shop signs
-        let y0 = 8.2 + rng() * 2;
+        let y0 = Math.max(8.2, (b.signBase ?? 0) + 1.5) + rng() * 2; // (towers: above their podium)
         const stack = dc < 0.35 && b.h > 28 && rng() < 0.6 ? 2 : 1;
         for (let s = 0; s < stack; s++) {
           const w = Math.min(f.len - 1.2, randRange(rng, 8, 15));
