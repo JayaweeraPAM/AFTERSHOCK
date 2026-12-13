@@ -35,3 +35,6 @@ android/app/build/
 android/build/
 android/.gradle/
 .claude/
+
+# downloaded source assets (tools/fetch-polyhaven.mjs)
+.cache/

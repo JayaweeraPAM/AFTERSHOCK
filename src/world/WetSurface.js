@@ -103,6 +103,8 @@ const WET_COMMON = /* glsl */ `
   uniform float uReflOn;
   uniform float uWetStrength;
   uniform float uPuddles;
+  uniform sampler2D tMacro;
+  uniform vec2 uMacro;
   varying vec4 vReflCoord;
   varying vec3 vWetPos;
   float wHash(vec2 p) { p = 50.0 * fract(p * 0.3183099 + vec2(0.71, 0.113)); return fract(p.x * p.y * (p.x + p.y)); }
@@ -133,8 +135,16 @@ const WET_COMMON = /* glsl */ `
 
 // Patch a MeshStandardMaterial (optionally instanced) into a wet, reflective surface.
 // strength: how wet it gets (roads 1, sidewalks less). puddles: 0..1 amount of mirror puddles.
-export function makeWet(material, reflection, { strength = 1, puddles = 1, key = 'wet' } = {}) {
-  const extra = { uWetStrength: { value: strength }, uPuddles: { value: puddles } };
+// macro: optional large-scale variation texture (Textures.js `macro`) multiplied over the albedo to hide
+// the tiling of photo textures; macroScale = 1 / metres per macro tile, macroAmt = 0..1.
+export function makeWet(material, reflection, { strength = 1, puddles = 1, key = 'wet', macro = null, macroScale = 1 / 64, macroAmt = 1 } = {}) {
+  const extra = {
+    uWetStrength: { value: strength },
+    uPuddles: { value: puddles },
+    tMacro: { value: macro },
+    uMacro: { value: new THREE.Vector2(macroScale, macroAmt) },
+  };
+  if (macro) material.defines = { ...(material.defines || {}), WET_MACRO: 1 };
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, reflection.uniforms, extra);
     shader.vertexShader = shader.vertexShader
@@ -157,20 +167,29 @@ export function makeWet(material, reflection, { strength = 1, puddles = 1, key =
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
+        #ifdef WET_MACRO
+          diffuseColor.rgb *= mix(1.0, texture2D(tMacro, vWetPos.xz * uMacro.x).r * 1.6, uMacro.y);
+        #endif
+        // (dry ground skips all of the wet work below: uniform branch, coherent across the screen)
         float wWet = uWet * uWetStrength;
-        float wPud = smoothstep(0.5, 0.64, wNoise(vWetPos.xz * 0.055) * 0.65 + wNoise(vWetPos.xz * 0.21) * 0.35) * uPuddles;
-        diffuseColor.rgb *= mix(1.0, 0.45, wWet) * (1.0 - 0.4 * wPud * wWet);`,
+        float wPud = 0.0;
+        if (wWet > 0.001) {
+          wPud = smoothstep(0.5, 0.64, wNoise(vWetPos.xz * 0.055) * 0.65 + wNoise(vWetPos.xz * 0.21) * 0.35) * uPuddles;
+          diffuseColor.rgb *= mix(1.0, 0.45, wWet) * (1.0 - 0.4 * wPud * wWet);
+        }`,
       )
       .replace(
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
         // damp asphalt keeps a broken-up, partly rough sheen; puddles go glassy
-        float wDamp = 0.2 + 0.3 * wNoise(vWetPos.xz * 0.9) + 0.12 * wNoise(vWetPos.xz * 4.3);
-        roughnessFactor = mix(roughnessFactor, mix(wDamp, 0.04, wPud), wWet);`,
+        if (wWet > 0.001) {
+          float wDamp = 0.2 + 0.3 * wNoise(vWetPos.xz * 0.9) + 0.12 * wNoise(vWetPos.xz * 4.3);
+          roughnessFactor = mix(roughnessFactor, mix(wDamp, 0.04, wPud), wWet);
+        }`,
       )
       .replace(
         '#include <opaque_fragment>',
-        `{
+        `if (wWet > 0.001 && uReflOn > 0.5) {
           // anti-aliasing: fine detail fades out where a pixel covers more ground than the detail size
           // (distance / grazing angles) — otherwise ripples and breakup alias into crawling noise
           float wFoot = length(fwidth(vWetPos.xz));

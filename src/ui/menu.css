@@ -21,8 +21,8 @@
     radial-gradient(ellipse at 60% 50%, rgba(0, 0, 0, 0) 52%, rgba(0, 0, 0, 0.6) 100%);
   backdrop-filter: none;
 }
-#menu::after { /* light film grain (static, cheap) */
-  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0.07; mix-blend-mode: overlay;
+#menu::after { /* (film grain removed: its overlay noise showed up on bright billboards behind the menu) */
+  display: none; content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
 .menu-panel {
@@ -138,10 +138,10 @@
 }
 
 /* ===== logo: crisp wordmark, column width, live-text tagline ===== */
-.menu-logo-wrap { --logo-mask: url('/logo-text.png'); position: relative; width: 100%; margin: 0 0 28px; animation: amLogoIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.menu-logo-wrap { --logo-mask: url('/logo-text.png?v=2'); position: relative; width: 100%; margin: 0 0 28px; animation: amLogoIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .menu-logo-wrap::before { /* soft dark pad so the logo separates from rain / signage */
   content: ''; position: absolute; left: -10%; top: -45%; width: 120%; height: 190%; z-index: -1; pointer-events: none;
-  background: radial-gradient(ellipse at 40% 50%, rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0) 70%);
+  background: none; /* (was a 65% black radial pad: read as a dark box / fade behind the wordmark) */
 }
 .menu-logo-wrap::after { /* very slow shine sweep, every ~8 s */
   content: ''; position: absolute; left: 0; right: 0; top: 0; height: 56%; pointer-events: none; overflow: hidden;
@@ -178,3 +178,69 @@
 .phone-apk { display: inline-block; margin: 6px 0 2px; padding: 7px 12px; font: 600 12px var(--am-font, system-ui); letter-spacing: 1px; text-transform: uppercase; color: #15110a; background: #f0b93a; text-decoration: none;
   clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px)); transition: background-color 180ms ease-out, transform 180ms ease-out; }
 .phone-apk:hover, .phone-apk:focus-visible { background: #ffd26a; transform: translateY(-1px); outline: 0; }
+.st-music-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.st-btn { padding: 8px 16px; border-radius: 6px; border: 1px solid rgba(242,193,78,.6); background: rgba(242,193,78,.12); color: #f2c14e;
+  font: 600 13px var(--am-font, system-ui); letter-spacing: .05em; cursor: pointer; }
+.st-btn:hover { background: rgba(242,193,78,.25); }
+.st-music-status { color: #9ab; }
+.st-input { flex: 1 1 220px; min-width: 0; padding: 8px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,.2);
+  background: rgba(0,0,0,.35); color: #fff; font: 500 13px system-ui, sans-serif; }
+.st-sp-box { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.st-sp-status { font: 600 13px system-ui, sans-serif; color: #9ab; }
+.st-sp-status.ready { color: #1ed760; }
+.st-sp-status.error { color: #ff7a6a; }
+.st-sp-help { color: #9ab; line-height: 1.5; }
+.st-sp-help code { color: #f2c14e; user-select: all; }
+select.st-input { cursor: pointer; }
+select.st-input option { background: #141824; color: #fff; }
+
+/* =========================================================================================
+   Sub-panels (Multiplayer, Phone Controller): same look as Settings / Garage —
+   near-black glass, chamfered corners, gold spaced title, angled gold segments, dark inputs.
+   ========================================================================================= */
+#menu .menu-phone:not(.gx) {
+  padding: 56px 28px 24px; width: min(580px, 92vw); font-family: var(--am-font); color: var(--am-text); align-items: flex-start;
+  background: rgba(14, 15, 20, 0.95); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 0; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+}
+#menu .menu-phone:not(.gx) .phone-close {
+  position: absolute; top: 14px; right: 18px; width: auto; height: 34px; padding: 0 14px; border: 0; border-radius: 0;
+  background: rgba(255, 255, 255, 0.05); color: var(--am-idle); font: 600 13px var(--am-font); letter-spacing: 1.5px; text-transform: uppercase; cursor: pointer;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px)); transition: background var(--am-ease), color var(--am-ease);
+}
+#menu .menu-phone:not(.gx) .phone-close:hover { background: linear-gradient(90deg, rgba(240, 185, 58, 0.2), rgba(240, 185, 58, 0.04)); color: var(--am-accent); }
+#menu .menu-phone:not(.gx) .phone-help { color: var(--am-muted); opacity: 1; font-size: 13px; line-height: 1.5; }
+#menu .menu-phone:not(.gx) .phone-help b, #menu .menu-phone:not(.gx) .lobby-hostip b { color: var(--am-accent); }
+#menu .menu-phone:not(.gx) img { border-radius: 0; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); }
+
+/* multiplayer form */
+#menu .lobby-form { width: 100%; gap: 14px; }
+#menu .lobby-form > b:first-child {
+  position: absolute; top: 18px; left: 28px; font: 700 22px var(--am-font); letter-spacing: 0.2em; color: var(--am-accent);
+}
+#menu .lobby-tabs { gap: 6px; }
+#menu .lobby-tabs button, #menu .lobby-actions button {
+  height: 40px; padding: 0 16px; border: 0; border-radius: 0; font: 600 13px var(--am-font); letter-spacing: 1.5px; text-transform: uppercase; cursor: pointer;
+  background: rgba(255, 255, 255, 0.05); color: var(--am-idle);
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px)); transition: background var(--am-ease), color var(--am-ease);
+}
+#menu .lobby-tabs button:hover { background: linear-gradient(90deg, rgba(240, 185, 58, 0.2), rgba(240, 185, 58, 0.04)); color: var(--am-accent); }
+#menu .lobby-tabs button.on { background: var(--am-accent); color: #15110a; border: 0; }
+#menu .lobby-form label { font-size: 14px; font-weight: 600; color: var(--am-text); gap: 16px; }
+#menu .lobby-form input {
+  max-width: 260px; height: 38px; padding: 0 12px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.35); color: #fff; font: 500 14px var(--am-font); outline: none; transition: border-color var(--am-ease);
+}
+#menu .lobby-form input:focus { border-color: var(--am-accent); }
+#menu .lobby-hostip { font-size: 13px; color: var(--am-muted); }
+#menu .lobby-actions { gap: 8px; margin-top: 4px; }
+#menu .lobby-actions .join { background: var(--am-accent); color: #15110a; }
+#menu .lobby-actions .join:hover:not(:disabled) { background: #ffcc55; }
+#menu .lobby-actions .leave { background: rgba(242, 193, 78, 0.1); color: var(--am-accent); box-shadow: inset 0 0 0 1px rgba(242, 193, 78, 0.5); }
+#menu .lobby-actions button:disabled { opacity: 0.35; cursor: not-allowed; }
+#menu .lobby-status { font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--am-muted); }
+#menu .lobby-players { color: var(--am-text); }
+#menu .lobby-players li::marker { color: var(--am-accent); }
+/* phone controller info */
+#menu .menu-phone:not(.gx) .phone-status { color: var(--am-accent); letter-spacing: 0.06em; }
+#menu .menu-phone:not(.gx) .phone-code b { color: var(--am-accent); font-family: var(--am-font); }

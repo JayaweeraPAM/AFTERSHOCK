@@ -50,7 +50,7 @@ export function createHazeMaterial(color, { opacity = 0 } = {}) {
         float e = clamp(vEdge, 0.0, 1.0);
         float a = y * y * e * sqrt(e) * uOpacity;
         #ifdef USE_FOG
-          a *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
+          a *= 1.0 - aerialFogFactor();
         #endif
         gl_FragColor = vec4(clamp(uColor * a, 0.0, 4.0), 1.0);
       }`,

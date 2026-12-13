@@ -218,7 +218,7 @@ export class NeonSigns {
           vec3 col = vTint * (glow * 0.7 + core * 1.4) + vec3(core * core) * 0.45;
           col *= uIntensity * fl;
           #ifdef USE_FOG
-            col *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
+            col *= 1.0 - aerialFogFactor();
           #endif
           gl_FragColor = vec4(col, 1.0);
         }`,
@@ -267,8 +267,9 @@ export class NeonSigns {
         const tx = -nz;
         const tz = nx;
         const yaw = Math.atan2(nx, nz);
+        const tower = b.kind === 'tower'; // rises out of a podium: its lower faces are hidden
         // shop sign above the storefront
-        if (rng() < 0.75) {
+        if (rng() < 0.75 && !tower) {
           const w = Math.min(f.len - 2, randRange(rng, 3.2, 6));
           const along = randRange(rng, -(f.len - w) / 2 + 0.5, (f.len - w) / 2 - 0.5);
           const h = w / 2;
@@ -278,7 +279,7 @@ export class NeonSigns {
           });
         }
         // vertical blade sign sticking out of the wall
-        if (b.h > 14 && rng() < 0.45) {
+        if (b.h > (b.kind === 'podium' ? 11 : 14) && rng() < 0.45 && !tower) {
           const h = randRange(rng, 4, 7.5);
           const w = h / 4;
           const along = (rng() < 0.5 ? -1 : 1) * (f.len / 2 - 1.2);
@@ -319,9 +320,10 @@ export function buildNeonStrips(group, city) {
     const t = 0.09;
     // (no vertical corner tubes: up close they read as stray lines across the screen)
     const y = b.h + 0.66;
+    const tower = b.kind === 'tower';
     parts.push({ p: [b.x, y, b.z + hd], s: [b.w, t, t], color }, { p: [b.x, y, b.z - hd], s: [b.w, t, t], color });
     parts.push({ p: [b.x + hw, y, b.z], s: [t, t, b.d], color }, { p: [b.x - hw, y, b.z], s: [t, t, b.d], color });
-    if (rng() < 0.4) {
+    if (rng() < 0.4 && !tower) {
       const c2 = pick(rng, NEON);
       parts.push({ p: [b.x, 4.45, b.z + hd], s: [b.w, t, t], color: c2 }, { p: [b.x, 4.45, b.z - hd], s: [b.w, t, t], color: c2 });
       parts.push({ p: [b.x + hw, 4.45, b.z], s: [t, t, b.d], color: c2 }, { p: [b.x - hw, 4.45, b.z], s: [t, t, b.d], color: c2 });

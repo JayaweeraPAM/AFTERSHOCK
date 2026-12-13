@@ -10,6 +10,7 @@
 //                     {t:'e', ...}  gameplay event (gunshot, explosion, hit, wanted)  -> relayed
 //                     {t:'w', ...}  world clock / weather, only accepted from the room host -> relayed
 //                     {t:'hit', to, dmg}  hit on another player -> forwarded to that player only
+//                     {t:'chat', text}  chat line -> relayed as {t:'chat', id, name, text} (max 160 chars)
 //                     {t:'timpact', x,y,z}  tank shell impact -> NOT relayed: validated + resolved here
 //   server -> client  {t:'thit', id, dmg} / {t:'vdmg', id, dmg, hp}  server-resolved tank damage
 // Authority model: each client owns its own player + vehicle (client-authoritative movement and hits,
@@ -119,6 +120,13 @@ export function createMultiplayerHub({ log = console.log, allowOrigin = null } =
       if (m.t === 'e' && m.k === 'tfire' && !validFire(player, m)) return;
       if (m.t === 'timpact') return resolveImpact(room, id, player, m);
       if (m.t === 'hhit') return heroHit(room, id, player, m);
+      if (m.t === 'chat') {
+        // text chat: plain text only, short, max ~2 lines per second per player
+        const text = typeof m.text === 'string' ? m.text.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 160) : '';
+        if (!text || tnow - (player.lastChat || 0) < 400) return;
+        player.lastChat = tnow;
+        return broadcast(room, { t: 'chat', id, name, text }, id);
+      }
       if (m.t === 's' || m.t === 'e') broadcast(room, m, id);
       else if (m.t === 'w' && room.host === id) broadcast(room, m, id);
       else if (m.t === 'hit') {

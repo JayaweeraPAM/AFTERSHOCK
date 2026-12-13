@@ -116,12 +116,31 @@ export class Pedestrian {
     this.actTime = seconds;
     this.act = speaksFirst ? 'talk' : 'listen';
     this.faceYaw = Math.atan2(other.pos.x - this.pos.x, other.pos.z - this.pos.z);
+    // conversational distance: each steps to ~0.75 m from the pair's midpoint (1.5 m apart)
+    const mx = (this.pos.x + other.pos.x) / 2;
+    const mz = (this.pos.z + other.pos.z) / 2;
+    const dx = this.pos.x - mx;
+    const dz = this.pos.z - mz;
+    const len = Math.hypot(dx, dz) || 1;
+    this.chatSpot = { x: mx + (dx / len) * 0.75, z: mz + (dz / len) * 0.75 };
+    // people rarely stand square-on: turn slightly away (opposite sides, so they stay open to each other)
+    this.chatAngle = (speaksFirst ? 1 : -1) * (0.18 + Math.random() * 0.15);
+  }
+
+  // leave / give up a bench seat and resume the walk route
+  releaseSeat() {
+    if (!this.seat) return;
+    if (this.seat.taken === this) this.seat.taken = null;
+    this.seat = null;
+    if (this.seatReturn) this.target.copy(this.seatReturn);
   }
 
   endSocial() {
     if (this.state === 'activity' || this.state === 'chat') this.state = 'walk';
+    this.releaseSeat();
     const p = this.partner;
     this.partner = null;
+    this.chatSpot = null;
     this.act = null;
     this.nextActivity = (15 + Math.random() * 30) * (1 - 0.5 * (this.m.game.environment?.night || 0)); // more stops at night
     if (p && p.partner === this) p.endSocial();
@@ -273,8 +292,13 @@ export class Pedestrian {
           this.endSocial();
           return;
         }
-        // keep facing the partner, swap speaker every few seconds
-        this.faceYaw = Math.atan2(p.pos.x - this.pos.x, p.pos.z - this.pos.z);
+        // settle at a comfortable distance (short shuffle), keep (roughly) facing the partner
+        if (this.chatSpot) {
+          const k = damp(2.5, dt);
+          this.pos.x += (this.chatSpot.x - this.pos.x) * k;
+          this.pos.z += (this.chatSpot.z - this.pos.z) * k;
+        }
+        this.faceYaw = Math.atan2(p.pos.x - this.pos.x, p.pos.z - this.pos.z) + (this.chatAngle || 0);
         this.turnTime = (this.turnTime ?? 2 + Math.random() * 2) - dt;
         if (this.act === 'talk' && this.turnTime <= 0) {
           this.act = 'listen';
@@ -282,6 +306,11 @@ export class Pedestrian {
           p.turnTime = 2 + Math.random() * 2.5;
           this.m.onChatTurn?.(p, this);
         }
+      }
+      // seated: stay exactly on the seat (nothing may slide them through the bench)
+      if (this.act === 'sit' && this.seat) {
+        this.pos.set(this.seat.x, this.groundY(), this.seat.z);
+        this.yaw = this.seat.yaw;
       }
       if (this.actTime <= 0) this.endSocial();
       return;
@@ -295,6 +324,18 @@ export class Pedestrian {
     if (s === 'walk' && this.flee <= 0 && this.role === 'civ') {
       this.nextActivity -= dt * (1 - rain * 0.7);
       if (this.nextActivity <= 0) {
+        // sit down on a free bench nearby for a while (not in the rain)
+        if (rain < 0.3 && Math.random() < 0.45) {
+          const seat = this.m.claimSeat(this);
+          if (seat) {
+            this.seat = seat;
+            (this.seatReturn ||= new THREE.Vector3()).copy(this.target);
+            this.target.set(seat.ax, 0, seat.az);
+            this.seatStage = 0;
+            this.nextActivity = 1e9; // until seated
+          }
+        }
+        if (this.seat) return;
         const r = Math.random();
         // night life: people hang around shop fronts and neon, smoking and chatting, for longer
         const night = this.m.game.environment?.night || 0;
@@ -311,6 +352,20 @@ export class Pedestrian {
     _d.set(this.target.x - this.pos.x, 0, this.target.z - this.pos.z);
     const dist = _d.length();
     if (dist < 0.25) {
+      if (this.seat && this.seatStage === 0) {
+        this.seatStage = 1; // at the bench end: step in front of the seat
+        this.target.set(this.seat.x, 0, this.seat.z);
+        return;
+      }
+      if (this.seat) {
+        // reached the bench: sit (snap onto the seat, face away from the backrest)
+        this.pos.set(this.seat.x, this.groundY(), this.seat.z);
+        this.yaw = this.faceYaw = this.seat.yaw;
+        this.state = 'activity';
+        this.act = 'sit';
+        this.actTime = 15 + Math.random() * 40;
+        return;
+      }
       this._onArrive();
       return;
     }

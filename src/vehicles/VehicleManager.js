@@ -7,7 +7,9 @@ import { CAR_COLORS, setVehicleNight } from './VehicleModel.js';
 import { VEHICLE_CATALOG } from './VehicleLibrary.js';
 import { TrafficDriver } from './TrafficAI.js';
 
-const TRAFFIC_COUNT = 18;
+const TRAFFIC_COUNT = 30; // pool of physics traffic cars; how many drive is set by the Traffic density setting
+// [physics cars near the player, instanced ambient cars further out]
+export const TRAFFIC_LEVELS = { low: [12, 0], normal: [18, 140], high: [24, 260], max: [30, 400] };
 const PARKED_COUNT = 12;
 const DESPAWN_DIST = 230;
 // NPC traffic: weighted random pick over every model in the catalog (police only via PoliceManager)
@@ -41,8 +43,10 @@ export class VehicleManager {
       v.homeRole = 'traffic';
       v.ai = new TrafficDriver(this, v);
       this.vehicles.push(v);
-      this.spawn(v, center, 18, 160, false);
+      this.traffic = this.traffic || [];
+      this.traffic.push(v);
     }
+    this.setDensity(game.settings.traffic, center);
     for (let k = 0; k < PARKED_COUNT; k++) {
       const v = new Vehicle(game, randomTrafficType(), pick(Math.random, CAR_COLORS));
       v.homeRole = 'parked';
@@ -111,7 +115,7 @@ export class VehicleManager {
   // Ask to respawn a vehicle elsewhere. Only allowed when the player can't see it happen.
   requestRecycle(v) {
     if (v.driver === 'player' || v.homeRole === 'police' || v.homeRole === 'mission') return false;
-    const d = v.position.distanceTo(this.game.player.position);
+    const d = v.position.distanceTo(this.game.streamCenter || this.game.player.position);
     if (d < 60) return false;
     this._recycleQueue.add(v);
     return true;
@@ -129,6 +133,28 @@ export class VehicleManager {
       }
     }
     return best;
+  }
+
+  // Traffic density setting: cars over the cap are taken out of the world (no physics, not drawn)
+  // once they're out of sight; extra cars are spawned in out of view.
+  setDensity(level, center = this.game.player.position) {
+    const [cap] = TRAFFIC_LEVELS[level] ?? TRAFFIC_LEVELS.normal;
+    const first = this.trafficCap === undefined;
+    this.trafficCap = cap;
+    this.traffic.forEach((v, k) => {
+      v.benched = k >= cap;
+      if (first) {
+        if (v.benched) this._bench(v);
+        else this.spawn(v, center, 18, 160, false);
+      } else if (!v.benched && !v.inWorld) this.spawn(v, center, 90, 190, true); // out of view
+    });
+  }
+
+  _bench(v) {
+    v.removeFromWorld();
+    v.model.group.visible = false;
+    v.driver = null;
+    this._recycleQueue.delete(v);
   }
 
   update(dt) {
@@ -150,16 +176,20 @@ export class VehicleManager {
     this.recycleTimer -= dt;
     if (this.recycleTimer <= 0) {
       this.recycleTimer = 0.5;
-      const pp = this.game.player.position;
+      const pp = this.game.streamCenter || this.game.player.position;
       for (const v of this.vehicles) {
         // police and mission vehicles are managed by their own systems
         if (v.driver === 'player' || v.homeRole === 'police' || v.homeRole === 'mission') continue;
         const d = v.position.distanceTo(pp);
+        if (v.benched) {
+          if (v.inWorld && d > 70) this._bench(v); // retire extra cars out of sight
+          continue;
+        }
         if (d > DESPAWN_DIST || (v.state === 'wrecked' && v.wreckTime > 30 && d > 50)) this._recycleQueue.add(v);
       }
       let budget = 2; // limit respawns per tick
       for (const v of [...this._recycleQueue]) {
-        if (v.homeRole === 'mission' || v.homeRole === 'police') {
+        if (v.homeRole === 'mission' || v.homeRole === 'police' || v.benched) {
           this._recycleQueue.delete(v);
           continue;
         }

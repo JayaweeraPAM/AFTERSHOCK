@@ -17,13 +17,19 @@ import { PostProcessing } from './world/PostProcessing.js';
 import { Player } from './player/Player.js';
 import { Weapons } from './player/Weapons.js';
 import { CameraController } from './player/CameraController.js';
-import { VehicleManager } from './vehicles/VehicleManager.js';
+import { VehicleManager, TRAFFIC_LEVELS } from './vehicles/VehicleManager.js';
+import { AmbientTraffic } from './vehicles/AmbientTraffic.js';
+import { GrassField } from './world/GrassField.js';
+import { MenuCamera } from './ui/MenuCamera.js';
+import { SpotifyLink } from './audio/Spotify.js';
 import { PedestrianManager } from './npc/PedestrianManager.js';
 import { Hud } from './ui/Hud.js';
 import { WantedSystem } from './police/WantedSystem.js';
 import { PoliceManager } from './police/PoliceManager.js';
 import { MissionManager } from './missions/MissionManager.js';
 import { Minimap } from './ui/Minimap.js';
+import { Navigation } from './ui/Navigation.js';
+import { BigMap } from './ui/BigMap.js';
 import { Menu } from './ui/Menu.js';
 import { writeSave, readSave, applySave } from './utils/SaveSystem.js';
 import { CITY } from './utils/constants.js';
@@ -38,18 +44,25 @@ import { TankGun } from './vehicles/tank/TankGun.js';
 import { TankHud } from './vehicles/tank/TankHud.js';
 import { HeroManager } from './heroes/HeroController.js';
 import { Beach } from './world/Beach.js';
+import { DynamicResolution } from './utils/DynamicResolution.js';
+import { installAerialFog } from './world/AerialFog.js';
+
+installAerialFog(); // height fog for every material (must run before any shader compiles)
 
 const _imp = new CANNON.Vec3();
 const _v = new THREE.Vector3();
 const RESPAWN_DELAY = 4;
 
-// Low is tuned for integrated GPUs: 75% render scale, small shadow map, no reflections / post FX,
-// fewer rain streaks, trees don't cast shadows.
+// pixelRatio: canvas resolution cap. minScale..maxScale: dynamic-resolution range for the 3D scene (fraction
+// of the canvas resolution; the HUD is HTML and always sharp). post: 'lite' = cheap bloom + one grade pass
+// + FXAA; 'full' = MSAA + the same chain (+ GTAO on Ultra). planar: wet-road reflection scale (only rendered
+// while the ground is wet). cityRefl: window glass reflects the surrounding city (amortised cube probe).
+// Low is tuned for integrated GPUs (Intel Iris Xe class).
 const QUALITY = {
-  low: { label: 'Low (iGPU)', pixelRatio: 0.75, shadowMap: 1024, shadowRange: 42, reflections: false, post: false, ao: false, planar: 0, rain: 0.3, treeShadows: false, lampLights: 2 },
-  medium: { label: 'Medium', pixelRatio: 1, shadowMap: 2048, shadowRange: 60, reflections: true, post: true, ao: false, planar: 0.35, rain: 0.6, treeShadows: true, lampLights: 3 },
-  high: { label: 'High', pixelRatio: 1.5, shadowMap: 4096, shadowRange: 75, reflections: true, post: true, ao: false, planar: 0.5, rain: 1, treeShadows: true, lampLights: 4 },
-  ultra: { label: 'Ultra', pixelRatio: 2, shadowMap: 4096, shadowRange: 80, reflections: true, post: true, ao: false, planar: 0.7, rain: 1, treeShadows: true, lampLights: 5 },
+  low: { label: 'Low (iGPU)', pixelRatio: 1, minScale: 0.6, maxScale: 0.85, post: 'lite', msaa: 0, shadowMap: 2048, shadowRange: 70, reflections: false, cityRefl: false, ao: false, planar: 0, rain: 0.3, treeShadows: false, detailShadows: false, lampLights: 2, grass: 0.4 },
+  medium: { label: 'Medium', pixelRatio: 1, minScale: 0.7, maxScale: 1, post: 'lite', msaa: 0, shadowMap: 2048, shadowRange: 80, reflections: true, cityRefl: true, ao: false, planar: 0.35, rain: 0.6, treeShadows: true, lampLights: 3, grass: 0.7 },
+  high: { label: 'High', pixelRatio: 1.5, minScale: 0.75, maxScale: 1, post: 'full', msaa: 4, shadowMap: 4096, shadowRange: 100, reflections: true, cityRefl: true, ao: false, planar: 0.5, rain: 1, treeShadows: true, lampLights: 4, grass: 1.1 },
+  ultra: { label: 'Ultra', pixelRatio: 2, minScale: 0.85, maxScale: 1, post: 'full', msaa: 4, shadowMap: 4096, shadowRange: 110, reflections: true, cityRefl: true, ao: false, planar: 0.7, rain: 1, treeShadows: true, lampLights: 5, grass: 1.5 },
 };
 
 // Integrated / mobile GPU detection (used to pick the default quality).
@@ -94,9 +107,9 @@ export class Game {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap; // (PCFSoftShadowMap was removed from three.js)
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.0;
+    renderer.toneMappingExposure = 1.08;
     renderer.info.autoReset = false; // count all passes of a frame (reset manually)
     container.appendChild(renderer.domElement);
     this.renderer = renderer;
@@ -110,8 +123,17 @@ export class Game {
     this.input = new Input(renderer.domElement);
     this.physics = new Physics();
     this.camera.layers.enable(1); // ground surfaces (excluded from the reflection pass)
+    this.camera.layers.enable(2); // small props / trees (also excluded from the reflection pass)
     this.environment = new Environment(this.scene, renderer);
     this.settings = { rain: true, ...JSON.parse(localStorage.getItem('streetline.settings') || '{}') };
+    // first click / key press after load -> full screen
+    const firstInput = () => {
+      window.removeEventListener('pointerdown', firstInput, true);
+      window.removeEventListener('keydown', firstInput, true);
+      this.goFullscreen();
+    };
+    window.addEventListener('pointerdown', firstInput, true);
+    window.addEventListener('keydown', firstInput, true);
     // migrate the old night on/off setting to a time mode
     if (!TIME_MODES[this.settings.time]) this.settings.time = this.settings.night === false ? 'cycle' : 'night';
     this.environment.setWeather(this.settings.rain);
@@ -130,6 +152,7 @@ export class Game {
     this.scene.add(this.charFill);
     this.rain = new Rain(this.scene);
     this.post = new PostProcessing(renderer, this.scene, this.camera);
+    this.drs = new DynamicResolution();
     this.network = new RoadNetwork(this.city);
     this.lights = new TrafficLights(this.scene, this.network);
     this.effects = new Effects(this.scene);
@@ -146,15 +169,30 @@ export class Game {
     this.cameraController = new CameraController(this.camera, this.input, this.physics);
     this.vehicles = new VehicleManager(this, this.network, this.lights);
     this.npcs = new PedestrianManager(this);
+    this.ambientTraffic = new AmbientTraffic(this);
+    this.grass = new GrassField(this.scene, this.city);
+    this.grass.setDensity(QUALITY[this.quality]?.grass ?? 0.5);
+    this.ambientTraffic.setCount((TRAFFIC_LEVELS[this.settings.traffic] ?? TRAFFIC_LEVELS.normal)[1]);
     this.wanted = new WantedSystem(this);
     this.police = new PoliceManager(this);
     this.hud = new Hud();
     this.missions = new MissionManager(this);
     this.minimap = new Minimap(this);
+    this.nav = new Navigation(this);
+    this.bigmap = new BigMap(this);
     // audio: synthesized effects + soundtrack from the music/ folder
     this.audio = new AudioEngine();
     this.music = new MusicPlayer(this.audio);
-    this.musicWidget = new MusicWidget(document.getElementById('hud'), this.music, this.audio);
+    // Spotify (optional, the player's own Premium account): plays through the radio widget instead of
+    // the built-in tracks; whichever source starts playing pauses the other
+    this.spotify = new SpotifyLink({
+      getVolume: () => this._spotifyVolume(),
+      onActive: () => this.music.playing && this.music.toggle(),
+    });
+    this.music.onChange(() => this.music.playing && this.spotify.pause());
+    this.spotify.init();
+    this.musicWidget = new MusicWidget(document.getElementById('hud'), this.music, this.audio, this.spotify);
+    this.musicWidget.toast = (t) => this.hud.toast(t, 1.6);
     const unlock = () => {
       this.audio.unlock();
       this.music.start();
@@ -184,10 +222,57 @@ export class Game {
 
     // pause when the mouse capture is released (Esc) during play
     this.input.onUnlock = () => {
-      if (!this.paused) this.pause();
+      if (!this.paused && !this.chatOpen) this.pause(); // chat box releases the mouse on purpose
     };
     this.paused = true;
     this.menu.show('title');
+  }
+
+  // Compile every shader up front so nothing stalls later:
+  //  - against the post-processing scene target (render targets use a different output variant than the screen)
+  //  - and a second time with the night lights on (lamp / character fill lights change the light count, which
+  //    selects other shader variants: without this the whole scene recompiled at dusk, a ~0.6 s freeze).
+  //    The night variants are compiled through kept-alive material clones so three doesn't discard them.
+  async precompile() {
+    const r = this.renderer;
+    if (!r.compileAsync) return;
+    const target = this.post.enabled ? this.post.sceneRT : null;
+    const run = () => {
+      const prev = r.getRenderTarget();
+      r.setRenderTarget(target);
+      const p = r.compileAsync(this.scene, this.camera); // (programs are created synchronously in here)
+      r.setRenderTarget(prev);
+      return p.catch(() => {});
+    };
+    await run();
+    const lights = this.city.lampLights || [];
+    const prevVis = lights.map((l) => l.visible);
+    const prevFill = this.charFill.visible;
+    lights.forEach((l, i) => (l.visible = i < this.city.lampLightCount));
+    this.charFill.visible = true;
+    const clones = new Map();
+    const swaps = [];
+    this.scene.traverse((o) => {
+      const m = o.material;
+      if (!(o.isMesh || o.isPoints || o.isLine) || !m || Array.isArray(m)) return;
+      if (m.isMeshBasicMaterial || m.isPointsMaterial || m.isLineBasicMaterial || (m.isShaderMaterial && !m.lights)) return; // unlit
+      let c = clones.get(m);
+      if (!c) {
+        c = m.clone();
+        c.onBeforeCompile = m.onBeforeCompile;
+        c.customProgramCacheKey = m.customProgramCacheKey;
+        c.defines = { ...(m.defines || {}) };
+        clones.set(m, c);
+      }
+      swaps.push([o, m]);
+      o.material = c;
+    });
+    const p = run();
+    for (const [o, m] of swaps) o.material = m;
+    lights.forEach((l, i) => (l.visible = prevVis[i]));
+    this.charFill.visible = prevFill;
+    this._nightPrograms = [...clones.values()]; // keep the night programs referenced
+    await p;
   }
 
   // ---- menus / save -------------------------------------------------------
@@ -240,7 +325,15 @@ export class Game {
     this.hud?.toast?.(`🚗 ${v.spec.name}`, 2);
   }
 
+  // Full screen (Settings > Graphics, on by default). Browsers only allow it from a click / key press,
+  // so it's requested on the first interaction after load and on every start / resume.
+  goFullscreen() {
+    if (this.settings.fullscreen === false || document.fullscreenElement || !document.documentElement.requestFullscreen) return;
+    document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+  }
+
   resume() {
+    this.goFullscreen();
     this.menu.hide();
     this.paused = false;
     this.clock.getDelta();
@@ -303,15 +396,19 @@ export class Game {
     this.post.setPixelRatio(pr);
     this.post.setSize(window.innerWidth, window.innerHeight);
     this.post.setQuality(q);
+    this.drs.configure(q.minScale ?? 1, q.maxScale ?? 1);
+    this.post.setRenderScale(this.drs.scale);
     this.environment.setShadowMapSize(q.shadowMap);
     this._reflWarmup = 3;
     this.environment.setShadowRange(q.shadowRange);
     this.environment.reflections = q.reflections;
-    this.environment.cityReflections = q.reflections;
+    this.environment.cityReflections = !!q.cityRefl;
     this.city.buildingMaterial.userData.setGlassInterior?.(level !== 'low');
     this.environment.refreshEnvironment();
     this.rain.setDensity(q.rain);
     this.city.trees?.setShadows(q.treeShadows);
+    this.grass?.setDensity(q.grass);
+    this.city.setDetailShadows(q.detailShadows !== false);
     this.city.setLampLightCount(q.lampLights);
     this.reflection.enabled = q.planar > 0;
     if (q.planar) this.reflection.setScale(q.planar);
@@ -320,9 +417,18 @@ export class Game {
     if (announce) this.hud.toast(`Graphics: ${q.label}`, 2);
   }
 
-  // Drop one quality level if the frame rate stays low (only before the player picks one manually).
+  // effective scene resolution in device pixels per CSS pixel (canvas pixel ratio x dynamic scale)
+  get renderScale() {
+    return this.renderer.getPixelRatio() * (this.post.enabled ? this.post.renderScale : 1);
+  }
+
+  // Dynamic resolution every frame; as a last resort (scene already at the lowest scale and still slow)
+  // drop one quality level (only before the player picks one manually).
   _adaptQuality(dt) {
-    if (!this.autoQuality || document.visibilityState !== 'visible') return;
+    if (document.visibilityState !== 'visible') return;
+    const s = this.post.enabled ? this.drs.update(dt) : null;
+    if (s !== null) this.post.setRenderScale(s);
+    if (!this.autoQuality || !this.drs.atMin) return;
     const p = this._perf;
     if (p.settle > 0) {
       p.settle -= dt;
@@ -336,7 +442,7 @@ export class Game {
     p.frames = 0;
     p.settle = 2;
     const idx = QUALITY_ORDER.indexOf(this.quality);
-    if (fps < 42 && idx > 0) {
+    if (fps < 40 && idx > 0) {
       this.setQuality(QUALITY_ORDER[idx - 1], false);
       this.hud.toast(`Graphics lowered to ${QUALITY[this.quality].label} for performance (G to change)`, 3.5);
     } else if (fps >= 42) this.autoQuality = false; // stable: stop adapting
@@ -403,9 +509,49 @@ export class Game {
     this.reflection.setSize(size.x, size.y);
   }
 
+  _spotifyVolume() {
+    const a = this.audio.volumes;
+    return a.muted ? 0 : a.master * a.music;
+  }
+
+  // title screen: simulate the ambient city (no player input, missions, police or wanted level)
+  _menuSim(dt) {
+    dt = Math.min(dt, 0.05);
+    this.lights.update(dt);
+    this.vehicles.update(dt);
+    this.physics.step(dt);
+    this.vehicles.sync(this.environment.night, this.environment.rain, dt);
+    this.npcs.update(dt);
+  }
+
+  // back from the title cinematics: gameplay field of view, no fade overlay
+  _leaveMenuCam() {
+    this.streamCenter = null; // streaming follows the player again
+    if (this._gameFov == null) return;
+    this.menuCam?.hide();
+    this.environment.setShadowRange(QUALITY[this.quality].shadowRange);
+    this.camera.fov = this._gameFov;
+    this.camera.updateProjectionMatrix();
+    this._gameFov = null;
+  }
+
   // ---- settings: weather + time of day ------------------------------------
   saveSettings() {
     localStorage.setItem('streetline.settings', JSON.stringify(this.settings));
+  }
+
+  // population: 'low' | 'normal' | 'high' | 'max' (Settings > World)
+  setTrafficDensity(level) {
+    this.settings.traffic = level;
+    this.vehicles.setDensity(level);
+    this.ambientTraffic.setCount((TRAFFIC_LEVELS[level] ?? TRAFFIC_LEVELS.normal)[1]);
+    this.saveSettings();
+  }
+
+  setCrowdDensity(level) {
+    this.settings.crowd = level;
+    this.npcs.setDensity(level);
+    this.saveSettings();
   }
 
   toggleRain() {
@@ -485,6 +631,11 @@ export class Game {
     this._updateAudio(dt);
     const env = this.environment;
     this.city.setNight(env.night, env.rain);
+    // inside the mall: indoor lighting mix + a closer camera
+    const mall = this.city.mall;
+    const inside = !!mall && mall.contains(this.camera.position, 0.5);
+    env.indoorTarget = inside;
+    this.cameraController.indoor = !!mall && !this.player.vehicle && mall.contains(this.player.position);
     this.city.updateLampLights(dt, this.camera.position);
     {
       const f = this.charFill;
@@ -506,11 +657,14 @@ export class Game {
     this.rain.update(dt, this.camera, env.rain, env.night);
     this.renderer.info.reset();
     // the reflection pass reuses the main shadow map, so skip it until the main pass has (re)built it
-    // (first frames and right after a shadow-map resize) — avoids WebGL sampler-mismatch warnings
+    // (first frames and right after a shadow-map resize) — avoids WebGL sampler-mismatch warnings.
+    // It is a second render of the whole scene: only worth it while the ground is actually wet.
+    const wet = env.wetness > 0.02;
     if (this._reflWarmup > 0) this._reflWarmup--;
-    else this.reflection.render(this.scene, this.camera);
+    else if (wet) this.reflection.render(this.scene, this.camera);
+    if (!wet) ru.uReflOn.value = 0;
     this.post.rain = env.rain;
-    this.post.update(env.night, env.sunDir);
+    this.post.update(env.night, env.sunDir, env.day);
     this.post.render();
   }
 
@@ -700,6 +854,12 @@ export class Game {
     const input = this.input;
     const player = this.player;
 
+    // pause menu (no sub-panel open): the radio moves to the centre of the screen so it can be used
+    const radioCenter = this.paused && this.menu.mode === 'pause' && !document.querySelector('.settings, .menu-phone');
+    if (radioCenter !== this._radioCenter) {
+      this._radioCenter = radioCenter;
+      this.hud.root.classList.toggle('radio-center', radioCenter);
+    }
     if (this.paused) {
       this.heroes.hud.el.style.display = 'none';
       this.remote.update(dt); // keep telling the phone the game is on its menu (START GAME / RESUME button)
@@ -710,22 +870,27 @@ export class Game {
         else if (this.menu.mode === 'pause') this.resume();
       }
       if (this.menu.mode === 'title') {
-        // slow cinematic orbit behind the title screen
+        // cinematic camera shots around the city behind the title screen
         input.mouseDX = input.mouseDY = input.wheel = 0;
-        const cc = this.cameraController;
-        this.menu.sway(cc, dt); // slow orbit + sway + mouse parallax
-        const playDist = cc.distance;
-        cc.distance = 11;
-        cc.update(dt, player.position, null, false);
-        cc.distance = playDist; // keep the player's zoom for gameplay
-        this.environment.update(dt * 0.2, player.position, this.camera);
+        this.menuCam ||= new MenuCamera(this);
+        this._gameFov ??= this.camera.fov;
+        const focus = this.menuCam.update(dt, this.camera);
+        // living city behind the title: traffic, pedestrians and lights run, streamed around the menu view
+        (this.streamCenter ||= new THREE.Vector3()).copy(focus);
+        this._menuSim(dt);
+        this.environment.setShadowRange(Math.max(QUALITY[this.quality].shadowRange, this.menuCam.shadowRange));
+        this.environment.update(dt * 0.2, focus, this.camera);
+        this.ambientTraffic.update(dt, this.environment.night);
+        this.grass.update(dt, this.camera); // grass tufts follow the menu camera
         this._renderWorld(dt);
       } else {
+        this._leaveMenuCam();
         this._renderWorld(0);
       }
       input.endFrame();
       return;
     }
+    this._leaveMenuCam();
     if (input.wasPressed('Escape') || input.wasPressed('KeyP')) {
       this.pause();
       input.endFrame();
@@ -735,6 +900,13 @@ export class Game {
     this.remote.apply(input);
     this.remote.update(dt);
     this.musicWidget.handleKeys(input);
+    // Spotify's player isn't routed through the game's audio graph: mirror the music volume onto it
+    this._spVolT = (this._spVolT || 0) - dt;
+    if (this._spVolT <= 0 && this.spotify.player) {
+      this._spVolT = 0.5;
+      const v = this._spotifyVolume();
+      if (v !== this._spVol) this.spotify.setVolume((this._spVol = v));
+    }
     if (input.wasPressed('KeyK')) this.hud.toast(this.audio.toggleMute() ? '🔇 Sound muted (K)' : '🔊 Sound on', 1.5);
     if (input.wasPressed('KeyT')) this.environment.timeScale = this.environment.timeScale > 1 ? 1 : 40;
     if (input.wasPressed('KeyG')) this.cycleQuality();
@@ -742,7 +914,10 @@ export class Game {
 
     let prompt = this._handleVehicleEntry();
     if (player.inVehicle) player.updateDriving(dt);
-    else player.update(dt, this.cameraController.yaw);
+    else {
+      player.update(dt, this.cameraController.yaw);
+      this.city.mall?.conveyor(player);
+    }
     if (player.vehicle?.spec.tank && !player.dead) this._updateTankAim(player.vehicle);
     else {
       this.tankHud.update(false);
@@ -751,6 +926,8 @@ export class Game {
     this.weapons.update(dt);
     this.lights.update(dt);
     this.vehicles.update(dt);
+    this.ambientTraffic.update(dt, this.environment.night);
+    this.grass.update(dt, this.camera);
     this.heroes.lateUpdate(dt);
 
     this.physics.step(dt);
@@ -790,9 +967,13 @@ export class Game {
       wanted: this.wanted,
     });
     this.hud.setObjective(this.missions.objective, this.missions.timerText);
+    this.nav.update();
     this.minimap.update(dt, this.missions.blips);
+    this.bigmap.update();
     this.hud.updateLabels(this.camera, this.missions.labels(player.position), player.position);
-    this.hud.setDistrict(districtName(player.position));
+    const dn = districtName(player.position);
+    this.hud.setDistrict(dn);
+    this.minimap.setDistrict(dn);
     input.endFrame();
   }
 }

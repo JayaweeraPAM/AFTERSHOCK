@@ -15,9 +15,11 @@ export class Hud {
       <div id="hud-status">
         <div id="hud-money">$0</div>
         <div id="hud-stars"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div>
-        <div id="hud-weapon"><span id="hud-wname"></span> <span id="hud-ammo"></span></div>
-        <div class="hud-bar" id="hud-armor"><div></div></div>
-        <div class="hud-bar" id="hud-health"><div></div></div>
+        <div class="hud-bars">
+          <div class="hud-bar" id="hud-armor"><div></div></div>
+          <div class="hud-bar" id="hud-health"><div></div></div>
+        </div>
+        <div id="hud-weapon"><span id="hud-wname"></span><span id="hud-ammo"><b id="hud-clip"></b><small id="hud-reserve"></small></span></div>
       </div>
       <div id="hud-crosshair"></div>
       <div id="hud-prompt"></div>
@@ -46,6 +48,32 @@ export class Hud {
     this.money = $('#hud-money');
     this.wname = $('#hud-wname');
     this.ammo = $('#hud-ammo');
+    this.clip = $('#hud-clip');
+    this.reserve = $('#hud-reserve');
+    // diffed DOM writes: only touch the DOM when a value actually changes
+    this._cache = new Map();
+    this.set = (el, key, value, write) => {
+      const id = el.id + key;
+      if (this._cache.get(id) === value) return;
+      this._cache.set(id, value);
+      write(value);
+    };
+    // debug readout: hidden by default, F3 toggles it
+    this.debugOn = false;
+    root.classList.toggle('debug-on', false);
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'F3') {
+        e.preventDefault();
+        this.debugOn = !this.debugOn;
+        root.classList.toggle('debug-on', this.debugOn);
+      } else if (e.code === 'KeyH') this.showHelp(); // re-show the controls hint
+    });
+    this.root = root;
+    this._helpT = 10;
+    // one scale factor for the whole HUD: 1 at 1920 px wide, 0.8..2 (1280 px .. 4K)
+    const scale = () => document.documentElement.style.setProperty('--hud-s', Math.max(0.8, Math.min(2, innerWidth / 1920)).toFixed(3));
+    scale();
+    window.addEventListener('resize', scale);
     this.health = $('#hud-health > div');
     this.armorBar = $('#hud-armor');
     this.armor = $('#hud-armor > div');
@@ -73,11 +101,23 @@ export class Hud {
     this._shownMoney = null;
   }
 
-  setHelp(html) {
-    if (html !== this._help) {
-      this._help = html;
-      this.help.innerHTML = html;
-    }
+  // controls hint: key-cap chips for the current context; fades out after 10 s, H brings it back
+  setHelp(group) {
+    if (group === this._help) return;
+    this._help = group;
+    const groups = {
+      foot: ['On foot', [['W A S D', 'move'], ['Shift', 'sprint'], ['Space', 'jump'], ['F', 'enter car'], ['1 2 3', 'weapons'], ['LMB', 'fire'], ['RMB', 'aim'], ['R', 'reload'], ['M', 'map'], ['O', 'radio station'], ['G', 'graphics']]],
+      car: ['In vehicle', [['W S', 'drive / brake'], ['A D', 'steer'], ['Space', 'handbrake'], ['F', 'exit'], ['R', 'flip'], ['H', 'horn'], ['M', 'map'], ['O', 'radio station']]],
+    };
+    const [title, keys] = groups[group] || groups.foot;
+    this.help.innerHTML =
+      `<span class="hh-ctx">${title}</span>` + keys.map(([k, v]) => `<span class="hh-chip">${k.split(' ').map((x) => `<kbd>${x}</kbd>`).join('')}<i>${v}</i></span>`).join('');
+    this.showHelp();
+  }
+
+  showHelp() {
+    this._helpT = 10;
+    this.help.classList.add('show');
   }
 
   toast(text, seconds = 2.5) {
@@ -172,7 +212,11 @@ export class Hud {
     if (wanted) this._updateStars(wanted);
     this.frames++;
     this.acc += dt;
-    if (this.acc >= 0.5) {
+    if (this._helpT > 0) {
+      this._helpT -= dt;
+      if (this._helpT <= 0) this.help.classList.remove('show');
+    }
+    if (this.acc >= 0.5 && this.debugOn) {
       this.fps = Math.round(this.frames / this.acc);
       this.frames = 0;
       this.acc = 0;
@@ -181,24 +225,35 @@ export class Hud {
         `${this.fps} FPS · ${info.calls} draws · ${clock}${timeScale > 1 ? ` (x${timeScale})` : ''} · ` +
         `${position.x.toFixed(0)}, ${position.z.toFixed(0)}`;
     }
-    this.capture.style.display = locked ? 'none' : 'block';
-    this.prompt.textContent = prompt || '';
-    this.prompt.style.display = prompt ? 'block' : 'none';
+    if (this.acc >= 0.5) {
+      this.frames = 0;
+      this.acc = 0;
+    }
+    this.set(this.capture, 'd', locked, (v) => (this.capture.style.display = v ? 'none' : 'block'));
+    this.set(this.prompt, 't', prompt || '', (v) => {
+      this.prompt.textContent = v;
+      this.prompt.style.display = v ? 'block' : 'none';
+    });
 
     if (this._shownMoney !== money) {
       this._shownMoney = money;
       this.money.textContent = `$${money.toLocaleString('en-US')}`;
     }
-    this.health.style.width = `${(player.health / player.maxHealth) * 100}%`;
-    this.health.style.background = player.health > 30 ? '#5fd36a' : '#e04030';
-    this.armorBar.style.display = player.armor > 0 ? 'block' : 'none';
-    this.armor.style.width = `${player.armor}%`;
+    // bars scale via transform (no layout); colour only when crossing the threshold
+    const hp = Math.max(0, Math.min(1, player.health / player.maxHealth));
+    this.set(this.health, 'w', hp.toFixed(3), (v) => (this.health.style.transform = `scaleX(${v})`));
+    this.set(this.health, 'c', player.health > 30, (v) => this.health.classList.toggle('low', !v));
+    this.set(this.armorBar, 'd', player.armor > 0, (v) => (this.armorBar.style.display = v ? 'block' : 'none'));
+    this.set(this.armor, 'w', (player.armor / 100).toFixed(3), (v) => (this.armor.style.transform = `scaleX(${v})`));
 
     const def = weapons.def;
-    this.wname.textContent = def.name;
+    this.set(this.wname, 't', def.name, (v) => (this.wname.textContent = v));
     const a = weapons.ammo[weapons.current];
-    this.ammo.textContent = a ? (weapons.reloading ? 'reloading…' : `${a.mag} / ${a.reserve}`) : '';
-    this.crosshair.style.display = !vehicle && !player.dead && weapons.armed ? 'block' : 'none';
+    const clip = a ? (weapons.reloading ? '…' : String(a.mag)) : '';
+    const res = a ? (weapons.reloading ? 'reloading' : `/ ${a.reserve}`) : '';
+    this.set(this.clip, 't', clip, (v) => (this.clip.textContent = v));
+    this.set(this.reserve, 't', res, (v) => (this.reserve.textContent = v));
+    this.set(this.crosshair, 'd', !vehicle && !player.dead && weapons.armed && player.aiming, (v) => (this.crosshair.style.display = v ? 'block' : 'none'));
 
     this._toastTime -= dt;
     if (this._toastTime <= 0) this.toastEl.style.opacity = 0;
@@ -207,10 +262,11 @@ export class Hud {
       if (this._bannerTime <= 0) this.bannerEl.classList.remove('show');
     }
     this._hurt = Math.max(0, this._hurt - dt * 1.5);
-    this.hurt.style.opacity = this._hurt;
+    this.set(this.hurt, 'o', this._hurt.toFixed(2), (v) => (this.hurt.style.opacity = v));
+    this.set(this.root, 'veh', !!vehicle, (v) => this.root.classList.toggle('in-vehicle', v));
 
     if (vehicle) {
-      this.vehicleBox.style.display = 'block';
+      this.set(this.vehicleBox, 'd', true, () => (this.vehicleBox.style.display = 'block'));
       // sideways slip -> drift indicator
       const v = vehicle.body.velocity;
       const f = vehicle.forward;
@@ -221,13 +277,10 @@ export class Hud {
         health: vehicle.health,
         gearLabel: speed < -0.5 ? 'R' : Math.abs(speed) < 0.3 ? 'N' : 'D',
       });
-      this.setHelp('<b>W/S</b> drive/brake · <b>A/D</b> steer · <b>Space</b> handbrake · <b>F</b> exit · <b>R</b> flip · <b>Mouse</b> look');
+      this.setHelp('car');
     } else {
-      this.vehicleBox.style.display = 'none';
-      this.setHelp(
-        '<b>WASD</b> move · <b>Shift</b> sprint · <b>Space</b> jump · <b>F</b> enter car · <b>1/2/3</b> fists/pistol/SMG · ' +
-          '<b>LMB</b> fire · <b>RMB</b> aim · <b>R</b> reload · <b>T</b> fast time · <b>G</b> graphics',
-      );
+      this.set(this.vehicleBox, 'd', false, () => (this.vehicleBox.style.display = 'none'));
+      this.setHelp('foot');
     }
   }
 }

@@ -21,6 +21,12 @@ const TIMES = [
   ['Always sunset', 'Sunset'],
   ['Always night', 'Night'],
 ];
+const DENSITY = [
+  ['low', 'Low'],
+  ['normal', 'Normal'],
+  ['high', 'High'],
+  ['max', 'Max'],
+];
 const AUDIO = [
   ['master', 'Master'],
   ['music', 'Music'],
@@ -83,6 +89,23 @@ function GraphicsTab(game) {
         },
       ),
     ),
+    field(
+      'Full screen',
+      'Go full screen when the game starts (after your first click or key press). F11 also toggles it.',
+      segmented(
+        [
+          [true, 'On'],
+          [false, 'Off'],
+        ],
+        () => game.settings.fullscreen !== false,
+        (v) => {
+          game.settings.fullscreen = v;
+          game.saveSettings();
+          if (v) game.goFullscreen();
+          else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        },
+      ),
+    ),
   );
   return root;
 }
@@ -112,6 +135,16 @@ function WorldTab(game) {
         },
       ),
     ),
+    field(
+      'Traffic density',
+      'More cars on the streets. High / Max add hundreds of lightweight cars in the distance; nearby cars are fully drivable.',
+      segmented(DENSITY, () => game.settings.traffic || 'normal', (v) => game.setTrafficDensity(v)),
+    ),
+    field(
+      'Crowd density',
+      'How many pedestrians walk the city. Lower it if the game stutters.',
+      segmented(DENSITY, () => game.settings.crowd || 'normal', (v) => game.setCrowdDensity(v)),
+    ),
   );
   return root;
 }
@@ -140,7 +173,181 @@ function AudioTab(game) {
     row.append(el('span', '', label), r, out);
     root.appendChild(row);
   }
+  // the player's own songs (any audio file they own); saved in this browser only, never uploaded
+  const music = game.music;
+  const pick = el('input');
+  pick.type = 'file';
+  pick.accept = 'audio/*';
+  pick.multiple = true;
+  pick.style.display = 'none';
+  const status = el('small', 'st-music-status');
+  const paintStatus = () => (status.textContent = `${music.myTrackCount} song${music.myTrackCount === 1 ? '' : 's'} of your own`);
+  const add = el('button', 'st-btn', 'Add songs…');
+  add.type = 'button';
+  add.addEventListener('click', () => pick.click());
+  pick.addEventListener('change', async () => {
+    const n = await music.addFiles(pick.files);
+    pick.value = '';
+    paintStatus();
+    game.hud?.toast?.(`${n} song${n === 1 ? '' : 's'} added to the radio`, 2);
+  });
+  const clear = el('button', 'st-btn', 'Remove added songs');
+  clear.type = 'button';
+  clear.addEventListener('click', async () => {
+    await music.clearMyFiles();
+    paintStatus();
+  });
+  const box = el('div', 'st-music-actions');
+  box.append(add, clear, pick, status);
+  paintStatus();
+  root.append(
+    field('Your music', 'Add songs you own (MP3, M4A, OGG, WAV). They stay in this browser and play in full on the radio.', box),
+    field(
+      'Radio plays',
+      '',
+      segmented(
+        [
+          [false, 'All music'],
+          [true, 'Only my music'],
+        ],
+        () => !!music.onlyMine,
+        (v) => music.setOnlyMine(v),
+      ),
+    ),
+  );
+  root.appendChild(radioPicker(game));
+  root.appendChild(spotifySection(game));
   return root;
+}
+
+// choose the radio station (or Auto = follows the action) and play any song directly
+function radioPicker(game) {
+  const music = game.music;
+  const wrap = el('div');
+  const station = el('select', 'st-input');
+  for (const s of music.stations) {
+    const o = el('option', '', s.label);
+    o.value = s.id || '';
+    station.appendChild(o);
+  }
+  station.value = music.station || '';
+  station.addEventListener('change', () => {
+    game.audio.unlock?.();
+    music.setStation(station.value || null);
+    paintSongs();
+  });
+  const song = el('select', 'st-input');
+  // every song, grouped by station (a locked station never hides the rest of the library)
+  const paintSongs = () => {
+    song.innerHTML = '';
+    const seen = new Set();
+    for (const st of music.stations.slice(1)) {
+      const list = music.tracks.filter((t) => t.tags.includes(st.id) && !seen.has(t.id));
+      if (!list.length) continue;
+      const grp = document.createElement('optgroup');
+      grp.label = st.label;
+      for (const t of list) {
+        seen.add(t.id);
+        const o = el('option', '', '');
+        o.textContent = `${t.title} — ${t.artist}`;
+        o.value = t.id;
+        grp.appendChild(o);
+      }
+      song.appendChild(grp);
+    }
+    const cur = music.decks[music.active].track;
+    if (cur) song.value = cur.id;
+  };
+  paintSongs();
+  const play = el('button', 'st-btn', 'Play song');
+  play.type = 'button';
+  play.addEventListener('click', () => {
+    game.audio.unlock?.();
+    music.playTrack(song.value);
+    station.value = music.station || '';
+  });
+  for (const x of [station, song]) x.addEventListener('keydown', (e) => e.stopPropagation());
+  const row = el('div', 'st-music-actions');
+  row.append(song, play);
+  wrap.append(
+    field('Radio station', 'Auto picks music for what you\'re doing (driving, fights, chases). Or lock one station. In game: O changes station.', station),
+    field('Play a song', '', row),
+  );
+  return wrap;
+}
+
+// Spotify: Client ID (the player's own developer app) + connect / disconnect + play a link
+function spotifySection(game) {
+  const sp = game.spotify;
+  const wrap = el('div', 'st-spotify');
+  const paint = () => {
+    wrap.innerHTML = '';
+    const localhost = location.hostname === 'localhost';
+    const uri = localhost ? sp.redirectUri.replace('//localhost', '//127.0.0.1') : sp.redirectUri;
+    const status =
+      sp.status === 'ready' ? (sp.track ? `Connected · ${sp.track.title} — ${sp.track.artist}` : 'Connected · pick a song in Spotify, or paste a link below')
+      : sp.status === 'connecting' ? 'Connecting…'
+      : sp.status === 'error' ? sp.error
+      : 'Not connected';
+    const box = el('div', 'st-sp-box');
+    box.appendChild(el('div', `st-sp-status ${sp.status}`, '').appendChild(document.createTextNode(status)).parentNode);
+    if (sp.status === 'ready' || sp.status === 'connecting' || sp.loggedIn) {
+      const link = el('input', 'st-input');
+      link.placeholder = 'Spotify playlist / album / track link';
+      link.addEventListener('keydown', (e) => e.stopPropagation());
+      const play = el('button', 'st-btn', 'Play');
+      play.type = 'button';
+      play.addEventListener('click', async () => {
+        try {
+          await sp.playLink(link.value);
+          link.value = '';
+        } catch (e) {
+          game.hud?.toast?.(String(e.message || e), 2.5);
+        }
+      });
+      const off = el('button', 'st-btn', 'Disconnect');
+      off.type = 'button';
+      off.addEventListener('click', () => sp.disconnect());
+      const row = el('div', 'st-music-actions');
+      row.append(link, play, off);
+      box.appendChild(row);
+    } else {
+      const id = el('input', 'st-input');
+      id.placeholder = 'Spotify Client ID';
+      id.value = sp.clientId;
+      id.addEventListener('keydown', (e) => e.stopPropagation());
+      id.addEventListener('change', () => sp.setClientId(id.value));
+      const go = el('button', 'st-btn', 'Connect Spotify');
+      go.type = 'button';
+      go.addEventListener('click', async () => {
+        sp.setClientId(id.value);
+        if (localhost) {
+          // Spotify rejects "localhost" redirect addresses: continue on the loopback IP (same game)
+          location.assign(location.href.replace('//localhost', '//127.0.0.1'));
+          return;
+        }
+        try {
+          await sp.login();
+        } catch (e) {
+          game.hud?.toast?.(String(e.message || e), 2.5);
+        }
+      });
+      const row = el('div', 'st-music-actions');
+      row.append(id, go);
+      box.appendChild(row);
+      const help = el('small', 'st-sp-help');
+      help.innerHTML =
+        'Needs <b>Spotify Premium</b>. One-time setup: create an app at <b>developer.spotify.com/dashboard</b> ' +
+        '(tick “Web Playback SDK”), add this Redirect URI: <code></code>, then paste the app’s Client ID here.' +
+        (localhost ? ' (Spotify doesn’t accept “localhost”, so Connect reopens the game at 127.0.0.1 first.)' : '');
+      help.querySelector('code').textContent = uri;
+      box.appendChild(help);
+    }
+    wrap.appendChild(field('Spotify', 'Play your own Spotify (full songs, your playlists) through the game radio.', box));
+  };
+  sp.onChange(() => wrap.isConnected && paint());
+  paint();
+  return wrap;
 }
 
 function ControlsTab(game, controls) {

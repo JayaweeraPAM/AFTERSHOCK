@@ -78,6 +78,7 @@ export class CameraController {
         localStorage.setItem('streetline.camDist', this.distance);
       }
       wantDist = this.distance + (Math.min(this.distance, 3.2) - this.distance) * this.shoulder;
+      if (this.indoor) wantDist = Math.min(wantDist, 3.8); // (mall interior: keep the camera off the ceiling)
       height = 1.55;
       let fov = BASE_FOV;
       const hc = this.heroCam;

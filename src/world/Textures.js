@@ -209,8 +209,43 @@ export function createTextures(anisotropy = 8) {
     ctx.putImageData(img, 0, 0);
   }
 
+  // --- Macro variation (anti-tiling) -----------------------------------------
+  // Large-scale brightness variation multiplied over the tiling photo textures (WetSurface `macro`):
+  // value / 1.6 is stored, so 0.625 = neutral. Soft fbm, darker repair patches and lane-centre oil wear.
+  const M = 256;
+  const mLow = fbm(M, 3, 5, rng, 0.55);
+  const mMid = fbm(M, 16, 3, rng);
+  const macroCanvas = makeCanvas(M);
+  {
+    const ctx = macroCanvas.getContext('2d');
+    const img = ctx.createImageData(M, M);
+    for (let i = 0; i < M * M; i++) {
+      const v = 0.82 + (mLow[i] - 0.5) * 0.5 + (mMid[i] - 0.5) * 0.18;
+      const g = Math.max(0, Math.min(255, (v / 1.6) * 255));
+      img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = g;
+      img.data[i * 4 + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    const r2 = mulberry32(2024);
+    wrapped(ctx, M, (c) => {
+      // patched / resurfaced rectangles (slightly darker, crisp edges)
+      for (let k = 0; k < 9; k++) {
+        c.fillStyle = `rgba(0,0,0,${0.06 + r2() * 0.08})`;
+        c.fillRect(r2() * M, r2() * M, 6 + r2() * 22, 4 + r2() * 14);
+      }
+      // sun-bleached lighter areas
+      for (let k = 0; k < 6; k++) {
+        c.fillStyle = `rgba(255,255,255,${0.03 + r2() * 0.05})`;
+        c.beginPath();
+        c.ellipse(r2() * M, r2() * M, 8 + r2() * 20, 5 + r2() * 12, r2() * 3, 0, Math.PI * 2);
+        c.fill();
+      }
+    });
+  }
+
   const a = anisotropy;
   return {
+    macro: toTexture(macroCanvas, { srgb: false, anisotropy: a }),
     asphalt: { map: toTexture(asphalt.color, { anisotropy: a }), bump: toTexture(asphalt.bump, { srgb: false, anisotropy: a }) },
     sidewalk: { map: toTexture(sidewalk.color, { anisotropy: a }), bump: toTexture(sidewalk.bump, { srgb: false, anisotropy: a }) },
     concrete: { map: toTexture(concrete.color, { anisotropy: a }), bump: toTexture(concrete.bump, { srgb: false, anisotropy: a }) },
